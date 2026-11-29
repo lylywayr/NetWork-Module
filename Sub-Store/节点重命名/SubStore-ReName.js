@@ -1,8 +1,8 @@
-/**
+﻿/**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.8.0
- * 更新日期：2026-11-30
+ * 版本：4.7.0
+ * 更新日期：2026-11-23
  *
  * 适用环境：Sub-Store 脚本操作（包括通过 Surge 模块运行的 Sub-Store）。
  *
@@ -47,11 +47,6 @@
  * - srv=0：关闭 server 主机名推断，只按节点名判地区（默认开启）。
  * - geo=1：节点名和 server 都判不出地区时，用 MMDB（GeoLite2）按 IP 兜底。
  *   仅当 Sub-Store 已配置 SUB_STORE_MMDB_COUNTRY_PATH 时生效，否则自动跳过。
- * - xy=1：在地区名后标注 IP 协议版本，形如「香港 V6 01」「香港 V4 01」。
- *   纯静态判定，不联网，保持同步返回（组合订阅要求同步）：
- *     ① server 是 IPv6 字面量 ② 节点字段 ipv6=true / ip-version=ipv6
- *     ③ 原名含 V6 / IPv6 字样；三项都不成立标 V4。
- *   若需要按 AAAA 记录实测，请在订阅侧用独立流程生成名单后再由节点名承载。
  * - debug=1：预留调试参数，当前不输出日志。
  * =============================================================================
  */
@@ -81,9 +76,6 @@ const jdqcyg = parseBool(inArg.jdqcyg);
 const jjdqc = parseBool(inArg.jjdqc);
 const jsjd = parseBool(inArg.jsjd);
 const debug = parseBool(inArg.debug);
-
-// IP 协议版本标注（xy）相关参数
-const xy = parseBool(inArg.xy);
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
 const FNAME = inArg.name === undefined ? "" : String(inArg.name);
@@ -936,64 +928,19 @@ function removeSingleRegionNumber(name, region) {
 
   if (position === -1) return text;
 
-  let numberPosition = position + marker.length;
-
-  // 跳过紧随其后的 IP 协议标记（V4 / V6），否则会把标记误当成序号之前的内容
-  const maybeTag = text.slice(numberPosition, numberPosition + 2);
-
-  if ((maybeTag === "V4" || maybeTag === "V6") && FGF) {
-    const afterTag = text.slice(numberPosition + 2, numberPosition + 2 + FGF.length);
-
-    if (afterTag === FGF) numberPosition += 2 + FGF.length;
-  }
-
+  const numberPosition = position + marker.length;
   const number = text.slice(numberPosition, numberPosition + 2);
 
   if (!/^\d{2}$/.test(number)) return text;
 
-  // 只删掉「分隔符 + 序号」，保留地区名与协议标记
-  let head = text.slice(0, numberPosition);
-
-  if (FGF && head.endsWith(FGF)) head = head.slice(0, head.length - FGF.length);
-
-  return head + text.slice(numberPosition + 2);
+  return text.slice(0, position) + region + text.slice(numberPosition + 2);
 }
 
-// ==========================================================================
-// IP 协议版本标注（xy）—— 纯静态判定，无网络请求
-// ==========================================================================
-
-const XY_TAG_V6 = "V6";
-const XY_TAG_V4 = "V4";
-
-function xyIsV6Literal(server) {
-  const text = String(server || "").trim().replace(/^\[|\]$/g, "");
-
-  if (!text.includes(":")) return false;
-
-  return /^[0-9a-fA-F:.]+$/.test(text);
-}
-
-function xyTagOf(node, originalName) {
-  if (xyIsV6Literal(node.server)) return XY_TAG_V6;
-
-  const flag = node.ipv6 === undefined ? node.IPv6 : node.ipv6;
-
-  if (flag === true || flag === "true" || flag === 1 || flag === "1") return XY_TAG_V6;
-
-  const version = String(node["ip-version"] || node.ipVersion || "").toLowerCase();
-
-  if (version === "ipv6" || version === "v6") return XY_TAG_V6;
-
-  if (/(^|[^a-z0-9])(v6|ipv6)([^a-z0-9]|$)/i.test(String(originalName || ""))) return XY_TAG_V6;
-
-  return XY_TAG_V4;
-}
 // ==========================================================================
 // 主函数
 // ==========================================================================
 
-function renameCore(pro) {
+function operator(pro) {
   let proxies = Array.isArray(pro) ? pro : [];
 
   if (jdqcyg) {
@@ -1121,10 +1068,7 @@ function renameCore(pro) {
     regionCount[region] = (regionCount[region] || 0) + 1;
 
     const number = String(regionCount[region]).padStart(2, "0");
-    const xyTag = xy ? xyTagOf(node, node._originalName) : "";
-    const regionWithNumber = xyTag
-      ? `${region}${FGF}${xyTag}${FGF}${number}`
-      : `${region}${FGF}${number}`;
+    const regionWithNumber = `${region}${FGF}${number}`;
 
     const parts = [
       regionWithNumber,
@@ -1166,12 +1110,4 @@ function renameCore(pro) {
   });
 
   return proxies;
-}
-
-// ==========================================================================
-// 入口：纯同步，返回值始终是数组
-// ==========================================================================
-
-function operator(pro) {
-  return renameCore(pro);
 }
