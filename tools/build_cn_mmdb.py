@@ -50,7 +50,13 @@ def build(prefixes, out_path):
     from mmdb_writer import MMDBWriter
     from netaddr import IPSet
 
-    writer = MMDBWriter()
+    writer = MMDBWriter(
+        ip_version=6,
+        database_type='GeoIP2-Country',
+        languages=['en', 'zh'],
+        description={'en': 'China IP list built from ChinaCIDR.list', 'zh': '自建中国 IP 库（ChinaCIDR）'},
+        ipv4_compatible=True,
+    )
     # 逐个网段插入；IPSet 支持批量，按 /24 以上粒度直接写入
     for net in prefixes:
         writer.insert_network(IPSet([str(net)]), RECORD)
