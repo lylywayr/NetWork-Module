@@ -1,9 +1,9 @@
 # NAME: Proxy（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/gfw | https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/proxy.txt | https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/gfw.txt | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Proxy.list
-# CONTRIB: repo:previous=24350 | rule:proxy.txt=27220 | rule:gfw.txt=4484 | rule:Rules/Proxy.list=22
-# SYNCED: 2026-11-28 11:59:11 +0000
+# CONTRIB: repo:previous=28156 | rule:proxy.txt=27220 | rule:gfw.txt=4484 | rule:Rules/Proxy.list=24360
+# SYNCED: 2026-11-29 00:45:27 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 28156
+# TOTAL: 28158
 
 DOMAIN-SUFFIX,snbforums.com
 DOMAIN-SUFFIX,asuswrt-merlin.net
@@ -28161,3 +28161,5 @@ DOMAIN-SUFFIX,zscaler.jp
 DOMAIN-SUFFIX,zweiporn.com
 DOMAIN-SUFFIX,zynga.com
 DOMAIN-SUFFIX,zyngaplayersupport.com
+DOMAIN,cdn-resize-prod-com.500px.cloud
+DOMAIN,cdn.protect.clerk.com
