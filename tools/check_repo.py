@@ -42,7 +42,7 @@ RAW_REF = re.compile(
 )
 
 # 客户端目录下的资源目录：不按模块规范检查，但必须有 README
-RESOURCE_NAMES = {"Rules", "Profiles"}
+RESOURCE_NAMES = {"Rules", "Profiles", "GeoIP"}
 
 # 动态转换 / 代理服务：靠参数实时转换，没有固定文件可存，允许保留
 DYNAMIC_HOSTS = ("script.hub",)
