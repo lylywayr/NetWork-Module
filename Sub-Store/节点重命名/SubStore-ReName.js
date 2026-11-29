@@ -87,7 +87,7 @@ const debug = parseBool(inArg.debug);
 // IP 协议版本标注（xy）相关参数
 const xy = parseBool(inArg.xy);
 const xydns = inArg.xydns === undefined ? true : parseBool(inArg.xydns);
-const XYDNS_URL = inArg.xydnsgc === undefined ? "https://dns.google/resolve" : String(inArg.xydnsgc);
+const XYDNS_URL = inArg.xydnsgc === undefined ? "" : String(inArg.xydnsgc);
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
 const FNAME = inArg.name === undefined ? "" : String(inArg.name);
@@ -969,9 +969,17 @@ function removeSingleRegionNumber(name, region) {
 
 const XY_TAG_V6 = "V6";
 const XY_TAG_V4 = "V4";
-const XY_CONCURRENCY = 8;
-const XY_TIMEOUT_MS = 5000;
-const XY_BUDGET_MS = 45000;
+const XY_CONCURRENCY = 12;
+const XY_TIMEOUT_MS = 1200;
+const XY_BUDGET_MS = 2500;
+const XY_MAX_SERVERS = 40;
+
+// 按顺序尝试，优先国内可达端点；全部失败则放弃探测，统一标 V4
+const XY_DNS_ENDPOINTS = [
+  "https://dns.alidns.com/resolve",
+  "https://doh.pub/dns-query",
+  "https://dns.google/resolve"
+];
 
 const XY_STORE = typeof $substore !== "undefined" && $substore ? $substore : null;
 
@@ -1016,23 +1024,44 @@ function xyWithTimeout(promise, timeoutMs) {
   });
 }
 
-function xyQueryAAAA(server) {
-  const request = XY_STORE && XY_STORE.http && typeof XY_STORE.http.get === "function"
-    ? XY_STORE.http.get({
-        url: `${XYDNS_URL}?name=${encodeURIComponent(server)}&type=AAAA`,
-        headers: { accept: "application/dns-json" }
-      })
-    : Promise.reject(new Error("no http client"));
+function xyHttpGet(url) {
+  if (!XY_STORE || !XY_STORE.http || typeof XY_STORE.http.get !== "function") {
+    return Promise.reject(new Error("no http client"));
+  }
 
-  return xyWithTimeout(request, XY_TIMEOUT_MS).then((resp) => {
-    const data = JSON.parse(resp && resp.body ? resp.body : "{}");
+  return XY_STORE.http.get({ url, headers: { accept: "application/dns-json" } });
+}
 
-    if (data && data.Status === 0 && Array.isArray(data.Answer)) {
+function xyAskAAAA(endpoint, server) {
+  const separator = endpoint.indexOf("?") === -1 ? "?" : "&";
+  const url = `${endpoint}${separator}name=${encodeURIComponent(server)}&type=AAAA`;
+
+  return xyWithTimeout(xyHttpGet(url), XY_TIMEOUT_MS).then((resp) => {
+    const raw = resp && resp.body !== undefined ? resp.body : "";
+    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+
+    if (data && Number(data.Status) === 0 && Array.isArray(data.Answer)) {
       return data.Answer.some((item) => Number(item.type) === 28) ? XY_TAG_V6 : XY_TAG_V4;
     }
 
     return "";
   });
+}
+
+async function xyQueryAAAA(server) {
+  const endpoints = XYDNS_URL ? [XYDNS_URL] : XY_DNS_ENDPOINTS;
+
+  for (let index = 0; index < endpoints.length; index += 1) {
+    try {
+      const tag = await xyAskAAAA(endpoints[index], server);
+
+      if (tag) return tag;
+    } catch (error) {
+      // 换下一个端点
+    }
+  }
+
+  return "";
 }
 
 async function xyResolveAll(proxies) {
@@ -1041,13 +1070,18 @@ async function xyResolveAll(proxies) {
   if (!xy) return cache;
 
   const servers = [];
+  const seen = new Set();
 
   proxies.forEach((node) => {
+    if (servers.length >= XY_MAX_SERVERS) return;
     if (xyStaticTag(node, node.name)) return;
 
     const server = String(node.server || "").trim();
 
-    if (server && !cache.has(server) && !servers.includes(server)) servers.push(server);
+    if (server && !seen.has(server)) {
+      seen.add(server);
+      servers.push(server);
+    }
   });
 
   if (!xydns || !servers.length) {
@@ -1117,8 +1151,16 @@ async function operator(pro) {
 
   if (jjdqc) return proxies;
 
-  // 去重后再探测，减少重复请求
-  const xyCache = await xyResolveAll(proxies);
+  // 去重后再探测，减少重复请求；任何异常都不影响正常产出
+  let xyCache = new Map();
+
+  if (xy) {
+    try {
+      xyCache = await xyResolveAll(proxies);
+    } catch (error) {
+      xyCache = new Map();
+    }
+  }
 
   if (pcgn) {
     proxies = proxies.filter((node) => !shouldRemoveChinaMainland(node.name));
