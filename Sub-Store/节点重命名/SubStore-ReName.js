@@ -1,8 +1,8 @@
-﻿/**
+/**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.7.0
- * 更新日期：2026-11-23
+ * 版本：4.8.0
+ * 更新日期：2026-11-30
  *
  * 适用环境：Sub-Store 脚本操作（包括通过 Surge 模块运行的 Sub-Store）。
  *
@@ -47,6 +47,13 @@
  * - srv=0：关闭 server 主机名推断，只按节点名判地区（默认开启）。
  * - geo=1：节点名和 server 都判不出地区时，用 MMDB（GeoLite2）按 IP 兜底。
  *   仅当 Sub-Store 已配置 SUB_STORE_MMDB_COUNTRY_PATH 时生效，否则自动跳过。
+ * - xy=1：在地区名后标注 IP 协议版本，形如「香港 V6 01」「香港 V4 01」。
+ *   判定顺序：① server 是 IPv6 字面量 ② 节点字段 ipv6=true / ip-version=ipv6
+ *   ③ 原名含 V6 / IPv6 字样 ④ 查询 server 的 AAAA 记录（需 xydns 未关闭）。
+ *   四项都判不出时标 V4。
+ * - xydns=0：关闭第 ④ 步的 DNS 查询（默认开启）。关闭后只按前三项静态判断，
+ *   速度最快；开启会对每个唯一 server 发一次 DoH 请求，结果按 server 缓存。
+ * - xydnsgc=DoH 地址：自定义 AAAA 查询用的 DoH 端点，默认 dns.google。
  * - debug=1：预留调试参数，当前不输出日志。
  * =============================================================================
  */
@@ -76,6 +83,11 @@ const jdqcyg = parseBool(inArg.jdqcyg);
 const jjdqc = parseBool(inArg.jjdqc);
 const jsjd = parseBool(inArg.jsjd);
 const debug = parseBool(inArg.debug);
+
+// IP 协议版本标注（xy）相关参数
+const xy = parseBool(inArg.xy);
+const xydns = inArg.xydns === undefined ? true : parseBool(inArg.xydns);
+const XYDNS_URL = inArg.xydnsgc === undefined ? "https://dns.google/resolve" : String(inArg.xydnsgc);
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
 const FNAME = inArg.name === undefined ? "" : String(inArg.name);
@@ -928,19 +940,173 @@ function removeSingleRegionNumber(name, region) {
 
   if (position === -1) return text;
 
-  const numberPosition = position + marker.length;
+  let numberPosition = position + marker.length;
+
+  // 跳过紧随其后的 IP 协议标记（V4 / V6），否则会把标记误当成序号之前的内容
+  const maybeTag = text.slice(numberPosition, numberPosition + 2);
+
+  if ((maybeTag === "V4" || maybeTag === "V6") && FGF) {
+    const afterTag = text.slice(numberPosition + 2, numberPosition + 2 + FGF.length);
+
+    if (afterTag === FGF) numberPosition += 2 + FGF.length;
+  }
+
   const number = text.slice(numberPosition, numberPosition + 2);
 
   if (!/^\d{2}$/.test(number)) return text;
 
-  return text.slice(0, position) + region + text.slice(numberPosition + 2);
+  // 只删掉「分隔符 + 序号」，保留地区名与协议标记
+  let head = text.slice(0, numberPosition);
+
+  if (FGF && head.endsWith(FGF)) head = head.slice(0, head.length - FGF.length);
+
+  return head + text.slice(numberPosition + 2);
+}
+
+// ==========================================================================
+// IP 协议版本标注（xy）
+// ==========================================================================
+
+const XY_TAG_V6 = "V6";
+const XY_TAG_V4 = "V4";
+const XY_CONCURRENCY = 8;
+const XY_TIMEOUT_MS = 5000;
+const XY_BUDGET_MS = 45000;
+
+const XY_STORE = typeof $substore !== "undefined" && $substore ? $substore : null;
+
+function xyIsV6Literal(server) {
+  const text = String(server || "").trim().replace(/^\[|\]$/g, "");
+
+  if (!text.includes(":")) return false;
+
+  return /^[0-9a-fA-F:.]+$/.test(text);
+}
+
+function xyStaticTag(node, originalName) {
+  if (xyIsV6Literal(node.server)) return XY_TAG_V6;
+
+  const flag = node.ipv6 === undefined ? node.IPv6 : node.ipv6;
+
+  if (flag === true || flag === "true" || flag === 1 || flag === "1") return XY_TAG_V6;
+
+  const version = String(node["ip-version"] || node.ipVersion || "").toLowerCase();
+
+  if (version === "ipv6" || version === "v6") return XY_TAG_V6;
+
+  if (/(^|[^a-z0-9])(v6|ipv6)([^a-z0-9]|$)/i.test(String(originalName || ""))) return XY_TAG_V6;
+
+  return "";
+}
+
+function xyWithTimeout(promise, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+function xyQueryAAAA(server) {
+  const request = XY_STORE && XY_STORE.http && typeof XY_STORE.http.get === "function"
+    ? XY_STORE.http.get({
+        url: `${XYDNS_URL}?name=${encodeURIComponent(server)}&type=AAAA`,
+        headers: { accept: "application/dns-json" }
+      })
+    : Promise.reject(new Error("no http client"));
+
+  return xyWithTimeout(request, XY_TIMEOUT_MS).then((resp) => {
+    const data = JSON.parse(resp && resp.body ? resp.body : "{}");
+
+    if (data && data.Status === 0 && Array.isArray(data.Answer)) {
+      return data.Answer.some((item) => Number(item.type) === 28) ? XY_TAG_V6 : XY_TAG_V4;
+    }
+
+    return "";
+  });
+}
+
+async function xyResolveAll(proxies) {
+  const cache = new Map();
+
+  if (!xy) return cache;
+
+  const servers = [];
+
+  proxies.forEach((node) => {
+    if (xyStaticTag(node, node.name)) return;
+
+    const server = String(node.server || "").trim();
+
+    if (server && !cache.has(server) && !servers.includes(server)) servers.push(server);
+  });
+
+  if (!xydns || !servers.length) {
+    servers.forEach((server) => cache.set(server, ""));
+
+    return cache;
+  }
+
+  const started = Date.now();
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < servers.length) {
+      if (Date.now() - started > XY_BUDGET_MS) return;
+
+      const index = cursor;
+      cursor += 1;
+
+      const server = servers[index];
+
+      try {
+        cache.set(server, await xyQueryAAAA(server));
+      } catch (error) {
+        cache.set(server, "");
+      }
+    }
+  };
+
+  const workers = [];
+
+  for (let index = 0; index < Math.min(XY_CONCURRENCY, servers.length); index += 1) {
+    workers.push(worker());
+  }
+
+  await Promise.all(workers);
+
+  servers.forEach((server) => {
+    if (!cache.has(server)) cache.set(server, "");
+  });
+
+  return cache;
+}
+
+function xyTagOf(node, cache) {
+  const staticTag = xyStaticTag(node, node._originalName);
+
+  if (staticTag) return staticTag;
+
+  const server = String(node.server || "").trim();
+  const cached = cache ? cache.get(server) : "";
+
+  return cached || XY_TAG_V4;
 }
 
 // ==========================================================================
 // 主函数
 // ==========================================================================
 
-function operator(pro) {
+async function operator(pro) {
   let proxies = Array.isArray(pro) ? pro : [];
 
   if (jdqcyg) {
@@ -950,6 +1116,9 @@ function operator(pro) {
   }
 
   if (jjdqc) return proxies;
+
+  // 去重后再探测，减少重复请求
+  const xyCache = await xyResolveAll(proxies);
 
   if (pcgn) {
     proxies = proxies.filter((node) => !shouldRemoveChinaMainland(node.name));
@@ -1068,7 +1237,10 @@ function operator(pro) {
     regionCount[region] = (regionCount[region] || 0) + 1;
 
     const number = String(regionCount[region]).padStart(2, "0");
-    const regionWithNumber = `${region}${FGF}${number}`;
+    const xyTag = xy ? xyTagOf(node, xyCache) : "";
+    const regionWithNumber = xyTag
+      ? `${region}${FGF}${xyTag}${FGF}${number}`
+      : `${region}${FGF}${number}`;
 
     const parts = [
       regionWithNumber,
