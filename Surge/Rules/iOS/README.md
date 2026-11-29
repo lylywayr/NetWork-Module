@@ -33,7 +33,7 @@
 | `BiliBili.list` | Rabbit-Spec/Surge | 2 |
 | `ChinaMedia.list` | Rabbit-Spec/Surge | 2 |
 | `GlobalMedia.list` | Rabbit-Spec/Surge | 3 |
-| `DisneyPlus.list` | Rabbit-Spec/Surge（直接镜像，未纳入 build_ios_rules.py） | 0 |
+| `DisneyPlus.list` | Rabbit-Spec/Surge（直接镜像，未纳入 build_ios_rules.py） | 2 |
 | `PayPal.list` | Rabbit-Spec/Surge（直接镜像，未纳入 build_ios_rules.py） | 0 |
 | `Google.list` | Rabbit-Spec/Surge | 4 |
 | `Proxy.list` | Rabbit-Spec/Surge | 8 |
@@ -79,3 +79,4 @@ python3 tools/sync_ios_rules.py --check  # 只报告差异
 - 2026-11-27：建立目录，15 份清单完成首次同步，合计剔除 32 条 macOS 专有规则。
 - 2026-11-27：`Telegram.list` 换源到 blackmatrix7 —— 原 Rabbit 版只有 14 条 IP 段、零域名，iOS 上 `telegram.org` 这类域名走不到电报信息组；换源后 25 条域名 + 10 条 IP 段。
 - 2026-11-29：新增 `DisneyPlus.list`、`PayPal.list`（Rabbit 原版直接镜像，供流媒体/支付分流使用）。
+- 2026-11-29：`DisneyPlus.list` 剔除 2 条 `PROCESS-NAME`（iOS 永不命中）。
