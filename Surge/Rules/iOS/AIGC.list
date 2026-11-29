@@ -1,9 +1,9 @@
 # NAME: AIGC（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/openai | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/anthropic | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google-gemini | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/AIGC.list
-# CONTRIB: geosite:openai=10 | geosite:google-gemini=16 | rule:Rules/AIGC.list=357
-# SYNCED: 2026-11-28 08:49:10 +0000
+# CONTRIB: repo:previous=349 | geosite:openai=10 | geosite:google-gemini=16 | rule:Rules/AIGC.list=420
+# SYNCED: 2026-11-29 00:43:06 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 349
+# TOTAL: 402
 
 DOMAIN,openaiapi-site.azureedge.net
 DOMAIN,openaiassets.blob.core.windows.net
@@ -124,7 +124,6 @@ DOMAIN-SUFFIX,character.ai
 DOMAIN-SUFFIX,chat.com
 DOMAIN-SUFFIX,chatbotclaude.com
 DOMAIN-SUFFIX,chatgpt.com
-DOMAIN-SUFFIX,chatgpt.livekit.cloud
 DOMAIN-SUFFIX,chatgpt.site
 DOMAIN-SUFFIX,chutes.ai
 DOMAIN-SUFFIX,cici.com
@@ -212,11 +211,9 @@ DOMAIN-SUFFIX,groq.com
 DOMAIN-SUFFIX,gspe1-ssl.ls.apple.com
 DOMAIN-SUFFIX,guzzoni.apple.com
 DOMAIN-SUFFIX,h2o.ai
-DOMAIN-SUFFIX,hermes-agent.nousresearch.com
 DOMAIN-SUFFIX,heygen.com
 DOMAIN-SUFFIX,hf.co
 DOMAIN-SUFFIX,hf.space
-DOMAIN-SUFFIX,host.livekit.cloud
 DOMAIN-SUFFIX,huggingface.co
 DOMAIN-SUFFIX,identrust.com
 DOMAIN-SUFFIX,ideogram.ai
@@ -331,7 +328,6 @@ DOMAIN-SUFFIX,together.xyz
 DOMAIN-SUFFIX,trae-api-sg.mchost.guru
 DOMAIN-SUFFIX,trae.ai
 DOMAIN-SUFFIX,tron-sg.bytelemon.com
-DOMAIN-SUFFIX,turn.livekit.cloud
 DOMAIN-SUFFIX,udio.com
 DOMAIN-SUFFIX,v0.app
 DOMAIN-SUFFIX,v0.dev
@@ -354,3 +350,60 @@ IP-CIDR,24.199.123.28/32
 IP-CIDR,64.23.132.171/32
 IP-CIDR6,2604:f20::/32
 IP-CIDR6,2607:6bc0::/32
+DOMAIN,apple-relay.apple.com
+DOMAIN,apple-relay.cloudflare.com
+DOMAIN,apple-relay.fastly-edge.com
+DOMAIN,apple-relay.mask.apple-dns.net
+DOMAIN,copilot-telemetry-service.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com
+DOMAIN,cp4.cloudflare.com
+DOMAIN,graph.facebook.com
+DOMAIN,gspe1-ssl.ls.apple.com
+DOMAIN,guzzoni.apple.com
+DOMAIN,http-intake.logs.us5.datadoghq.com
+DOMAIN,imagine.meta.com
+DOMAIN,openai.qualtrics.com
+DOMAIN,www.bing.com
+DOMAIN-SUFFIX,agentclientprotocol.com
+DOMAIN-SUFFIX,ai.azure.com
+DOMAIN-SUFFIX,anythingllm.com
+DOMAIN-SUFFIX,apps.mzstatic.com
+DOMAIN-SUFFIX,arena.ai
+DOMAIN-SUFFIX,artificialanalysis.ai
+DOMAIN-SUFFIX,clawhub.ai
+DOMAIN-SUFFIX,coderabbit.gallery.vsassets.io
+DOMAIN-SUFFIX,comfyci.org
+DOMAIN-SUFFIX,context7.com
+DOMAIN-SUFFIX,copilot-stg.com
+DOMAIN-SUFFIX,copilot.cloud.microsoft
+DOMAIN-SUFFIX,copilot.com
+DOMAIN-SUFFIX,deepwiki.com
+DOMAIN-SUFFIX,deepwiki.org
+DOMAIN-SUFFIX,dola.com
+DOMAIN-SUFFIX,dreamgen.com
+DOMAIN-SUFFIX,envato-static.com
+DOMAIN-SUFFIX,envato.com
+DOMAIN-SUFFIX,envatousercontent.com
+DOMAIN-SUFFIX,kimi.ai
+DOMAIN-SUFFIX,livekit.cloud
+DOMAIN-SUFFIX,liveperson.net
+DOMAIN-SUFFIX,lpsnmedia.net
+DOMAIN-SUFFIX,magnific.com
+DOMAIN-SUFFIX,minimax.io
+DOMAIN-SUFFIX,moonshot.ai
+DOMAIN-SUFFIX,mozilla.ai
+DOMAIN-SUFFIX,notegpt.io
+DOMAIN-SUFFIX,nousresearch.com
+DOMAIN-SUFFIX,novelai.net
+DOMAIN-SUFFIX,openspec.dev
+DOMAIN-SUFFIX,oystermercury.top
+DOMAIN-SUFFIX,plannotator.ai
+DOMAIN-SUFFIX,sider.ai
+DOMAIN-SUFFIX,spicywriter.com
+DOMAIN-SUFFIX,syntx.ai
+DOMAIN-SUFFIX,talkai.info
+DOMAIN-SUFFIX,tapnow.ai
+DOMAIN-SUFFIX,themeforest.net
+DOMAIN-SUFFIX,tripo3d.ai
+DOMAIN-SUFFIX,typesafe.ai
+DOMAIN-WILDCARD,scontent-*.xx.fbcdn.net
