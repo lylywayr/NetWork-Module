@@ -1,0 +1,27 @@
+# Surge 配置快照
+
+## 说明
+
+`Surge-CN-去敏.conf` 是从本机 `Surge-CN` 配置导出的**可分享版本**，用于备份与给别人参考，不含任何凭据。
+
+从原配置里做的处理：
+
+- **删掉自建节点**：`JP-REALITY`（vless-reality）、`JP-Snell`、`JP-Trojan` 三台，以及 `自建节点` 策略组
+- **删掉 CF 优选**：`优选加速` 策略组（含带 token 的 `policy-path` 订阅地址）及其在所有组里的引用
+- **删掉本机专属段**：`[MTProto]`（含 secret）、`[Tailscale]`、`[SSID Setting]`
+- **脱敏**：`http-api` 密码替换为 `REDACTED`；`[MITM]` 只留 `hostname`，去掉 `ca-passphrase` 与 `ca-p12`
+- **保留**：`[General]`、`[Proxy Group]`（剩 18 个组）、`[Rule]`、`[URL Rewrite]`、`[MITM]` 的域名列表
+
+## 使用
+
+直接导入前至少补两样：
+
+1. `我的节点` 组的订阅地址（现在是 `sub.store` 的公共合集示例地址）
+2. 自己的 MITM 证书（Surge 里重新生成即可）
+
+`回家线路` 因为删掉了 Tailscale 节点，现在只指向 `DIRECT`。
+
+## 维护
+
+- 本目录属于资源目录，不是模块，不进 `Surge/README.md` 的模块清单。
+- 每次从设备导出新配置覆盖同名文件即可，路径不变。
