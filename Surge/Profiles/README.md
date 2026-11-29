@@ -26,3 +26,14 @@
 
 - 本目录属于资源目录，不是模块，不进 `Surge/README.md` 的模块清单。
 - 每次从设备导出新配置覆盖同名文件即可，路径不变。
+
+## 关联配置（推荐用法）
+
+`Surge-iOS.conf` 是干净的公共基线；个人内容（自建节点、CF 优选、回家线路、MITM 证书、MTProto、Tailscale）用本地关联配置补回来：
+
+- 模板见 `Surge-Local.example.conf`，复制成 `Surge-Local.conf` 放在本机，填自己的值
+- 每段用 `#!include <本仓 raw>` 引用基线，Surge 会跟着仓库更新；个人条目写在本文件里
+- `[Rule]` 的个人规则必须放在 `#!include` 之前——基线的 `FINAL` 在 include 内容末尾，放后面会被截断
+- 这份本地文件含凭据，**不要**提交到仓库
+
+本目录里的 `*.example.conf` 只放占位符，可直接公开。
