@@ -8,7 +8,7 @@
 
 - **删掉自建节点**：`JP-REALITY`（vless-reality）、`JP-Snell`、`JP-Trojan` 三台，以及 `自建节点` 策略组
 - **删掉 CF 优选**：`优选加速` 策略组（含带 token 的 `policy-path` 订阅地址）及其在所有组里的引用
-- **删掉回家线路**：`回家线路` 组；原本指向它的 `IP-CIDR,192.168.31.0/24` 规则改为 `DIRECT`
+- **删掉回家线路**：`回家线路` 组，连同配套的两条规则（`AND,((SUBNET,SSID:Xiaomi_619F),(IP-CIDR,192.168.31.0/24))` 与 `IP-CIDR,192.168.31.0/24`）及注释，个人 Wi-Fi 名一起清掉
 - **删掉本机专属段**：`[MTProto]`（含 secret）、`[Tailscale]`、`[SSID Setting]`
 - **脱敏**：`http-api` 密码替换为 `REDACTED`；`[MITM]` 只留 `hostname`，去掉 `ca-passphrase` 与 `ca-p12`
 - **保留**：`[General]`、`[Proxy Group]`（剩 17 个组）、`[Rule]`、`[URL Rewrite]`、`[MITM]` 的域名列表
@@ -20,7 +20,7 @@
 1. `我的节点` 组的订阅地址（现在是 `sub.store` 的公共合集示例地址）
 2. 自己的 MITM 证书（Surge 里重新生成即可）
 
-`回家线路` 已整组删除，家里网段的 IP-CIDR 规则直接走 `DIRECT`。
+`回家线路` 组和它配套的家里网段规则都已删除，不再包含个人 Wi-Fi 名称。
 
 ## 维护
 
