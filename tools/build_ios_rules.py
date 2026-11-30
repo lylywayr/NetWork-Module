@@ -307,59 +307,6 @@ def build_china_domains(check_only):
     return 1
 
 
-
-def build_proxy_split(rules, check_only):
-    """把 Proxy 拆成两份：
-    ProxyDomains.dset —— 纯域名（DOMAIN-SET 索引，查询成本约为 RULE-SET 的 1/7）
-    ProxyExtra.list   —— 关键词 / IP / UA，数量少，留在 RULE-SET
-    语义不变：两份一起用时覆盖与单个 Proxy.list 完全一致。
-    """
-    suf = sorted({v for t, v in rules if t == "DOMAIN-SUFFIX"})
-    exa = sorted({v for t, v in rules if t == "DOMAIN"})
-    sset = set(suf)
-    exa = [d for d in exa
-           if not any(".".join(d.split(".")[i:]) in sset for i in range(1, len(d.split("."))))]
-    lines = [f".{d}" for d in suf] + exa
-    extra = [(t, v) for t, v in rules if t not in ("DOMAIN", "DOMAIN-SUFFIX")]
-
-    if len(lines) < 1000:
-        print(f"    ! ProxyDomains 仅 {len(lines)} 条，保留旧文件")
-        return 0
-
-    changed = 0
-    body = ["# NAME: ProxyDomains（GFW/代理域名集 · DOMAIN-SET 格式）",
-            "# SOURCE: 由 Proxy.list 拆分而来（域名部分）",
-            f"# SYNCED: {time.strftime('%Y-%m-%d %H:%M:%S %z')}",
-            f"# TOTAL: {len(lines)}", ""]
-    text = "\n".join(body + lines) + "\n"
-    path = os.path.join(OUT_DIR, "ProxyDomains.dset")
-    old = io.open(path, encoding="utf-8").read() if os.path.exists(path) else ""
-    if old.split("\n", 4)[4:] != text.split("\n", 4)[4:]:
-        print(f"更新   ProxyDomains {len(lines):6d} 条")
-        if not check_only:
-            io.open(path, "w", encoding="utf-8").write(text)
-        changed += 1
-    else:
-        print(f"无变化 ProxyDomains {len(lines):6d} 条  ".strip())
-
-    ebody = ["# NAME: ProxyExtra（关键词 / IP / UA · 由 Proxy.list 拆分）",
-             "# 与 ProxyDomains.dset 配套使用",
-             f"# SYNCED: {time.strftime('%Y-%m-%d %H:%M:%S %z')}",
-             f"# TOTAL: {len(extra)}", ""]
-    etext = "\n".join(ebody + [f"{t},{v}" for t, v in extra]) + "\n"
-    epath = os.path.join(OUT_DIR, "ProxyExtra.list")
-    eold = io.open(epath, encoding="utf-8").read() if os.path.exists(epath) else ""
-    if eold.split("\n", 4)[4:] != etext.split("\n", 4)[4:]:
-        print(f"更新   ProxyExtra   {len(extra):6d} 条")
-        if not check_only:
-            io.open(epath, "w", encoding="utf-8").write(etext)
-        changed += 1
-    else:
-        print(f"无变化 ProxyExtra   {len(extra):6d} 条  ".strip())
-    return changed
-
-
-
 def main():
     check_only = "--check" in sys.argv
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -370,8 +317,6 @@ def main():
             print(f"    ! {name} 合并结果过少，保留旧文件")
             continue
         changed += write(name, final, contrib, [url_of(*s) for s in sources], check_only, trust)
-        if name == "Proxy":
-            changed += build_proxy_split(final, check_only)
     changed += build_geoip(check_only)
     changed += build_china_domains(check_only)
     print(f"\n变更 {changed} 个文件" + ("（--check，未写入）" if check_only else ""))
