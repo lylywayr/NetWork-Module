@@ -979,6 +979,19 @@ function xyIsV6Literal(server) {
   return /^[0-9a-fA-F:.]+$/.test(text);
 }
 
+// 兼容 Sub-Store 内部值（ipv6 / ipv6-prefer）与 Surge 导出值（v6-only / prefer-v6）
+function xyFromIpVersion(value) {
+  const version = String(value || "").trim().toLowerCase();
+
+  if (!version || version === "dual") return "";
+
+  if (["ipv6", "v6", "v6-only", "prefer-v6", "ipv6-prefer"].includes(version)) return XY_TAG_V6;
+
+  if (["ipv4", "v4", "v4-only", "prefer-v4", "ipv4-prefer"].includes(version)) return XY_TAG_V4;
+
+  return "";
+}
+
 function xyTagOf(node, originalName) {
   if (node._IPv6) return XY_TAG_V6;
   if (node._IPv4) return XY_TAG_V4;
@@ -988,9 +1001,9 @@ function xyTagOf(node, originalName) {
 
   if (flag === true || flag === "true" || flag === 1 || flag === "1") return XY_TAG_V6;
 
-  const version = String(node["ip-version"] || node.ipVersion || "").toLowerCase();
+  const byVersion = xyFromIpVersion(node["ip-version"] || node.ipVersion);
 
-  if (version === "ipv6" || version === "v6") return XY_TAG_V6;
+  if (byVersion) return byVersion;
 
   if (/(^|[^a-z0-9])(v6|ipv6)([^a-z0-9]|$)/i.test(String(originalName || ""))) return XY_TAG_V6;
 
