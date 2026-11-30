@@ -43,9 +43,7 @@ SOURCES = {
     "ChinaMedia":  [("geosite", "category-media-cn"), ("rule", RABBIT, "Master", "Rules/ChinaMedia.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
-    "Proxy":       [("geosite", "gfw"), ("rule", "Loyalsoldier/surge-rules", "release", "proxy.txt"),
-                    ("rule", "Loyalsoldier/surge-rules", "release", "gfw.txt"),
-                    ("rule", RABBIT, "Master", "Rules/Proxy.list")],
+
 }
 
 GEOIP_SOURCES = [
