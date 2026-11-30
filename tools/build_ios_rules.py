@@ -39,7 +39,6 @@ SOURCES = {
     "Game":        [("geosite", "steam"), ("geosite", "epicgames"), ("geosite", "blizzard"),
                     ("geosite", "nintendo"), ("geosite", "playstation"), ("geosite", "riot"),
                     ("rule", RABBIT, "Master", "Rules/Game.list")],
-    "ChinaMedia":  [("geosite", "category-media-cn"), ("rule", RABBIT, "Master", "Rules/ChinaMedia.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
 }
