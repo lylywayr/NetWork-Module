@@ -6,7 +6,6 @@
 1. v2fly/domain-list-community 的 geosite 分类（社区维护的权威域名库，每日更新）
 2. Loyalsoldier/v2ray-rules-dat、blackmatrix7、Rabbit-Spec 等聚合源（补 geosite 缺的 IP 段与冷门域名）
 3. 剔除 macOS 专有 PROCESS-NAME，做完全去重与后缀收敛
-4. 中国 IP 段不在此脚本内：由 tools/build_cn_mmdb.py 直接抓上游生成 CN.mmdb
 
 用法：python3 tools/build_ios_rules.py [--check]
 """
@@ -43,9 +42,6 @@ SOURCES = {
     "ChinaMedia":  [("geosite", "category-media-cn"), ("rule", RABBIT, "Master", "Rules/ChinaMedia.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
-    "Proxy":       [("geosite", "gfw"), ("rule", "Loyalsoldier/surge-rules", "release", "proxy.txt"),
-                    ("rule", "Loyalsoldier/surge-rules", "release", "gfw.txt"),
-                    ("rule", RABBIT, "Master", "Rules/Proxy.list")],
 }
 
 
