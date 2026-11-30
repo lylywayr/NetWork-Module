@@ -1,0 +1,61 @@
+#!name=DNS 分流（国内直连 / 境外代理）
+#!desc=国内域名走国内 DoH 直连；其余走 Cloudflare DoH 并经代理发出。基于 Sukka Local DNS Mapping 精简改造，含国内长尾域名兜底。
+#!author=lylywayr
+#!category=DNS
+#!system=iOS
+#!arguments=dohpolicy:兜底出口
+#!arguments-desc=dohpolicy：境外 DoH 连接使用的出口策略组名，默认「兜底出口」。\n\n注意：若改成某个机场节点组，该组成员服务器必须是域名可解析的（通常没问题）；\n若改成「自建节点」这类纯 IP 节点组，可彻底规避解析循环。\n\n关闭方法：停用本模块即可，配置文件不会被改动。
+
+[General]
+# 境外域名默认走 Cloudflare DoH（证书 SAN 含 1.1.1.1，无需自举解析）
+encrypted-dns-server = https://1.1.1.1/dns-query
+# 让加密 DNS 连接也走规则系统，从而能经代理发出
+encrypted-dns-follow-outbound-mode = true
+
+[Host]
+# ============================================================
+# 顺序敏感：Surge 从上到下匹配，首个命中生效
+# ============================================================
+
+# ① 局域网 / 特殊地址 → 系统解析
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf = server:system
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_with_realip.conf = server:system
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/hotspot_captive_portal.conf = server:system
+*.m2m = server:system
+*.bogon = server:system
+injections.adguard.org = server:system
+local.adguard.org = server:system
+
+# ② DoH 服务器自举：固定自身解析，避免"解析 DoH 域名还要 DNS"的循环
+dns.alidns.com = 223.5.5.5, 223.6.6.6
+doh.pub = 1.12.12.12, 120.53.53.53
+dot.pub = 120.53.53.53, 1.12.12.12
+dns.pub = 120.53.53.53, 1.12.12.21
+doh.360.cn = 123.6.48.18, 101.199.254.118, 112.65.69.15
+
+# ③ 国内厂商按其自家 DNS 解析：CDN 就近、首跳延迟最低
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/alibaba.conf = server:https://dns.alidns.com/dns-query
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/tencent.conf = server:https://doh.pub/dns-query
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/bilibili.conf = server:https://doh.pub/dns-query
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/xiaomi.conf = server:https://doh.pub/dns-query
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/bytedance.conf = server:180.184.2.2
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/baidu.conf = server:180.76.76.76
+RULE-SET:https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/qihoo360.conf = server:https://doh.360.cn/dns-query
+
+# ④ 其余国内长尾域名 → 国内 DoH，避免被境外解析拉到海外 CDN
+DOMAIN-SET:https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/ChinaMaxNoIP/ChinaMaxNoIP_Domain.list = server:https://doh.pub/dns-query
+
+[Rule]
+# ============================================================
+# 本段插入到规则列表最前面
+# ============================================================
+
+# 国内 DoH 必须直连，否则会被下面的境外规则一并拖进代理（变慢且 CDN 错位）
+DOMAIN,dns.alidns.com,DIRECT
+DOMAIN,doh.pub,DIRECT
+DOMAIN,doh.360.cn,DIRECT
+DOMAIN,dns.pub,DIRECT
+DOMAIN,dot.pub,DIRECT
+
+# 境外 DoH 走代理发出：直连被墙，否则解析会回落到污染结果
+IP-CIDR,1.1.1.1/32,{{{dohpolicy}}},no-resolve
