@@ -1,42 +1,29 @@
 # Muse / Meta AI 解析 IP —— 自动生成，仅供参考
-# 生成时间：2026-11-30 13:13 +0000
+# 生成时间：2026-12-01 20:44 +0000
 #
 # 注意：本文件不参与分流。CDN 与 anycast 的 IP 会频繁变化，
 #       写 IP-CIDR 规则会导致分流结果不稳定，故仅作排查参考。
 #
-# 解析成功 34 / 38 个主机，共 54 条 IP
+# 解析成功 21 / 50 个主机，共 26 条 IP
 
-a.ecto1.ai: 64.239.109.65, 64.239.123.129
-accountscenter.meta.com: 157.240.14.15
-agent.meta.ai: 157.240.14.15
-api.muse.ai: 57.144.180.141
-auth.meta.com: 57.144.252.141
-connect.facebook.net: 57.144.180.128
-draft.research.ecto1.ai: 64.239.109.193, 64.239.109.65
-ecto1.ai: 64.239.109.1, 64.239.109.129
-editor.research.ecto1.ai: 64.239.109.1, 64.239.109.129
-facebook.com: 57.144.180.1
-fbcdn.net: 57.144.252.1
+accountscenter.meta.com: 57.144.20.141
+agent.meta.ai: 57.144.220.141
+api.muse.ai: 57.144.20.141
+auth.meta.com: 57.144.220.141
+auth.muse.ai: 57.144.20.141
+connect.facebook.net: 57.144.20.128
+ecto1.ai: 64.239.109.1, 64.239.123.1
+facebook.com: 57.144.20.1
+fbcdn.net: 57.144.20.1
 hatch.club: 64.239.109.1
-hatch.meta.ai: 57.144.180.141
-introducing.museai.com: 64.239.123.129, 64.239.123.193
-llama.com: 57.144.252.141
-m.museai.com: 64.239.123.1, 64.239.123.193
-meta.ai: 57.144.252.141
-meta.com: 57.144.252.141
-muse.ai: 157.240.14.15
+hatch.meta.ai: 57.144.220.141
+llama.com: 57.144.220.141
+meta.ai: 57.144.220.141
+meta.com: 57.144.220.141
+muse.ai: 57.144.220.141
 museai.com: 64.239.109.65, 64.239.123.193
-nest-static.fbcdn.net: 57.144.252.128
-onboarding.hatch.ecto1.ai: 64.239.109.65, 64.239.123.1
-preview.ecto1.ai: 64.239.109.193, 64.239.123.1
-preview.hatch.ecto1.ai: 64.239.109.129, 64.239.123.193
-preview.museai.com: 64.239.109.1, 64.239.123.129
-production.museai.com: 64.239.123.129, 64.239.123.193
-staging.hatch.ecto1.ai: 64.239.109.1, 64.239.123.193
-staging.research.ecto1.ai: 64.239.123.1, 64.239.123.65
-usercontent.ecto1.ai: 64.239.109.1, 64.239.123.193
-usercontent.staging.ecto1.ai: 64.239.109.65, 64.239.123.1
-voice.hatch.ecto1.ai: 64.239.109.129, 64.239.123.65
-voice.museai.com: 64.239.109.1, 64.239.123.65
+nest-static.fbcdn.net: 57.144.20.128
+production.museai.com: 64.239.123.1, 64.239.123.129
+voice.museai.com: 64.239.109.1, 64.239.123.193
 www.hatch.club: 13.248.169.48, 76.223.54.146
-www.museai.com: 64.239.109.129, 64.239.123.129
+www.muse.ai: 57.144.20.141
