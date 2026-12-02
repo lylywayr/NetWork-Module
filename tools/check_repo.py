@@ -13,6 +13,7 @@
     python3 tools/check_repo.py            # 全仓，外链按 warning 统计
     python3 tools/check_repo.py Surge      # 只查一个客户端
     python3 tools/check_repo.py --strict   # 外链也算 error（本地化完成后启用）
+    python3 tools/check_repo.py --skip-refs  # 跳过本仓 raw 地址存活检查（提交前用）
 退出码 0 = 通过（可有 warning），1 = 有 error。
 """
 import hashlib
@@ -411,6 +412,7 @@ def check_rule_artifacts():
 
 
 STRICT = "--strict" in sys.argv
+SKIP_REFS = "--skip-refs" in sys.argv
 
 
 def main():
@@ -425,7 +427,8 @@ def main():
     if not only:
         check_rules_docs()
         check_rule_artifacts()
-        check_rule_refs()
+        if not SKIP_REFS:
+            check_rule_refs()
 
     if UNLOCALIZED:
         UNLOCALIZED.sort(key=lambda x: -x[1])
