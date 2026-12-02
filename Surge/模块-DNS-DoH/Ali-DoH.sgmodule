@@ -1,5 +1,5 @@
 #!name = Ali-DoH
-#!category=网络分流
+#!category=工具面板
 #!desc = 使用阿里DNS-over-HTTPS (DoH)
 
 [General]
