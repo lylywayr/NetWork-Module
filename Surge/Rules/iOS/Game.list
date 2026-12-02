@@ -1,9 +1,9 @@
 # NAME: Game（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/steam | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/epicgames | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/blizzard | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/nintendo | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/playstation | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/riot | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Game.list
-# CONTRIB: repo:previous=28 | geosite:steam=19 | geosite:blizzard=9 | rule:Rules/Game.list=884
-# SYNCED: 2026-11-29 00:44:39 +0000
+# CONTRIB: repo:previous=879 | geosite:steam=19 | geosite:blizzard=9 | rule:Rules/Game.list=162
+# SYNCED: 2026-11-30 23:19:27 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 879
+# TOTAL: 882
 
 DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
@@ -884,3 +884,6 @@ DOMAIN-SUFFIX,zenlesszonezero.com
 DOMAIN-SUFFIX,zynga.com
 DOMAIN-SUFFIX,zyngaplayersupport.com
 DOMAIN-SUFFIX,zyngapoker.com
+DOMAIN-SUFFIX,xn--mts47c3w9b1qr.cn
+DOMAIN-SUFFIX,xn--mts47c3w9b1qr.net
+DOMAIN-SUFFIX,msgamestudios.com

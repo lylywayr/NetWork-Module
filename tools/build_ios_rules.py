@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""规则构建：以公开权威源（geosite / geoip）为主，聚合源为辅，合并在本仓库内完成。
+"""规则构建：以公开权威源（geosite）为主，聚合源为辅，合并在本仓库内完成。
 
 优先级
 1. v2fly/domain-list-community 的 geosite 分类（社区维护的权威域名库，每日更新）
 2. Loyalsoldier/v2ray-rules-dat、blackmatrix7、Rabbit-Spec 等聚合源（补 geosite 缺的 IP 段与冷门域名）
 3. 剔除 macOS 专有 PROCESS-NAME，做完全去重与后缀收敛
-4. geoip：v2fly/geoip + chnroutes2 合并出中国 IP 段
 
 用法：python3 tools/build_ios_rules.py [--check]
 """
@@ -40,18 +39,10 @@ SOURCES = {
     "Game":        [("geosite", "steam"), ("geosite", "epicgames"), ("geosite", "blizzard"),
                     ("geosite", "nintendo"), ("geosite", "playstation"), ("geosite", "riot"),
                     ("rule", RABBIT, "Master", "Rules/Game.list")],
-    "ChinaMedia":  [("geosite", "category-media-cn"), ("rule", RABBIT, "Master", "Rules/ChinaMedia.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
-    "Proxy":       [("geosite", "gfw"), ("rule", "Loyalsoldier/surge-rules", "release", "proxy.txt"),
-                    ("rule", "Loyalsoldier/surge-rules", "release", "gfw.txt"),
-                    ("rule", RABBIT, "Master", "Rules/Proxy.list")],
 }
 
-GEOIP_SOURCES = [
-    "https://raw.githubusercontent.com/v2fly/geoip/release/text/cn.txt",
-    "https://raw.githubusercontent.com/misakaio/chnroutes2/master/chnroutes.txt",
-]
 
 DROP_TYPES = {"PROCESS-NAME"}
 MIN_RULES = 10
@@ -214,97 +205,8 @@ def write(name, final, contrib, urls, check_only, trust=False):
     return 1
 
 
-def build_geoip(check_only):
-    cidrs = []
-    for u in GEOIP_SOURCES:
-        text = fetch(u)
-        if not text:
-            continue
-        n = 0
-        for line in text.split("\n"):
-            s = line.strip()
-            if not s or s.startswith("#"):
-                continue
-            cidr = s.split(",")[0] if "," in s else s
-            if "/" in cidr and ":" not in cidr:
-                cidrs.append(cidr)
-                n += 1
-        print(f"    geoip {u.split('/')[3]}: {n} 条")
-    import ipaddress
-    nets = []
-    for c in set(cidrs):
-        try:
-            nets.append(ipaddress.ip_network(c, strict=False))
-        except ValueError:
-            pass
-    # 合并相邻网段、去掉被包含的网段：规则更少，覆盖不变
-    cidrs = [str(n) for n in ipaddress.collapse_addresses(nets)]
-    if len(cidrs) < 1000:
-        print("    ! 中国 IP 段不足，保留旧文件")
-        return 0
-    return write("ChinaCIDR", [("IP-CIDR", c) for c in cidrs],
-                 {"geoip": len(cidrs)}, GEOIP_SOURCES, check_only)
 
 
-
-
-CHINA_DOMAIN_SOURCES = [
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt",
-    "https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/China.list",
-]
-
-
-def build_china_domains(check_only):
-    """国内直连域名集（DOMAIN-SET 格式，一行一个域名）。"""
-    doms = []
-    for u in CHINA_DOMAIN_SOURCES:
-        text = fetch(u)
-        if not text:
-            continue
-        n = 0
-        for line in text.split("\n"):
-            s0 = line.strip()
-            if not s0 or s0.startswith(("#", "//")):
-                continue
-            if s0.startswith("."):
-                d = s0[1:].lower()
-            else:
-                parts = [x.strip() for x in s0.split(",")]
-                if len(parts) >= 2 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX"):
-                    d = parts[1].lower()
-                elif "," not in s0:
-                    d = s0.lower()
-                else:
-                    continue
-            if d and "." in d:
-                doms.append(d); n += 1
-        print(f"    china-domains {u.split('/')[4]}: {n} 条")
-
-    uniq = sorted(set(doms))
-    keep = []
-    sset = set(uniq)
-    for d in uniq:
-        p2 = d.split(".")
-        if any(".".join(p2[i:]) in sset for i in range(1, len(p2))):
-            continue
-        keep.append(d)
-    if len(keep) < 50000:
-        print(f"    ! 国内域名仅 {len(keep)} 条，保留旧文件")
-        return 0
-    body = ["# NAME: ChinaDomains（国内直连域名集 · DOMAIN-SET 格式）",
-            "# SOURCES: " + " | ".join(CHINA_DOMAIN_SOURCES),
-            f"# SYNCED: {time.strftime('%Y-%m-%d %H:%M:%S %z')}",
-            f"# TOTAL: {len(keep)}", ""]
-    text = "\n".join(body + keep) + "\n"
-    path = os.path.join(OUT_DIR, "ChinaDomains.dset")
-    old = io.open(path, encoding="utf-8").read() if os.path.exists(path) else ""
-    if old.split("\n", 4)[4:] == text.split("\n", 4)[4:]:
-        print(f"无变化 ChinaDomains  {len(keep):6d} 条")
-        return 0
-    print(f"更新   ChinaDomains  {len(keep):6d} 条")
-    if not check_only:
-        io.open(path, "w", encoding="utf-8").write(text)
-    return 1
 
 
 def main():
@@ -317,8 +219,6 @@ def main():
             print(f"    ! {name} 合并结果过少，保留旧文件")
             continue
         changed += write(name, final, contrib, [url_of(*s) for s in sources], check_only, trust)
-    changed += build_geoip(check_only)
-    changed += build_china_domains(check_only)
     print(f"\n变更 {changed} 个文件" + ("（--check，未写入）" if check_only else ""))
 
 

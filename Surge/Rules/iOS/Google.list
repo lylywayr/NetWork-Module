@@ -1,9 +1,9 @@
 # NAME: Google（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google | https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/google.txt | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Google.list
-# CONTRIB: repo:previous=913 | geosite:google=239 | rule:google.txt=112 | rule:Rules/Google.list=1143
-# SYNCED: 2026-11-29 00:43:55 +0000
+# CONTRIB: repo:previous=914 | geosite:google=239 | rule:google.txt=112 | rule:Rules/Google.list=25
+# SYNCED: 2026-11-30 23:18:43 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 914
+# TOTAL: 907
 
 DOMAIN,2mdn-cn.net
 DOMAIN,2mdn.net
@@ -13,9 +13,6 @@ DOMAIN,app-measurement-cn.com
 DOMAIN,app-measurement.com
 DOMAIN,apps5.oingo.com
 DOMAIN,avail.googleflights.net
-DOMAIN,beacons.gvt2.com
-DOMAIN,beacons2.gvt2.com
-DOMAIN,beacons3.gvt2.com
 DOMAIN,clickserve.cc-dt.com
 DOMAIN,dartsearch-cn.net
 DOMAIN,doubleclick-cn.net
@@ -50,10 +47,6 @@ DOMAIN,qiao-cn.com
 DOMAIN,qpx.googleflights.net
 DOMAIN,recaptcha-cn.net
 DOMAIN,recaptcha.net
-DOMAIN,redirector.gcpcdn.gvt1.com
-DOMAIN,redirector.gvt1.com
-DOMAIN,redirector.offline-maps.gvt1.com
-DOMAIN,redirector.snap.gvt1.com
 DOMAIN,staging-controlbe.floonet.goog
 DOMAIN,staging-databe.floonet.goog
 DOMAIN,staging.databe.floonet.goog
@@ -116,9 +109,6 @@ DOMAIN-SUFFIX,baselinestudy.com
 DOMAIN-SUFFIX,baselinestudy.org
 DOMAIN-SUFFIX,bazel.build
 DOMAIN-SUFFIX,bdn.dev
-DOMAIN-SUFFIX,beacons.gvt2.com
-DOMAIN-SUFFIX,beacons2.gvt2.com
-DOMAIN-SUFFIX,beacons3.gvt2.com
 DOMAIN-SUFFIX,beatthatquote.com
 DOMAIN-SUFFIX,blink.org
 DOMAIN-SUFFIX,blog.google
@@ -290,7 +280,6 @@ DOMAIN-SUFFIX,g.co
 DOMAIN-SUFFIX,g.dev
 DOMAIN-SUFFIX,g.page
 DOMAIN-SUFFIX,gateway.dev
-DOMAIN-SUFFIX,gcp.gvt2.com
 DOMAIN-SUFFIX,gcr.io
 DOMAIN-SUFFIX,gemini.google
 DOMAIN-SUFFIX,generativeai.google
@@ -693,10 +682,6 @@ DOMAIN-SUFFIX,quiksee.com
 DOMAIN-SUFFIX,recaptcha-cn.net
 DOMAIN-SUFFIX,recaptcha.net
 DOMAIN-SUFFIX,redhotlabs.com
-DOMAIN-SUFFIX,redirector.gcpcdn.gvt1.com
-DOMAIN-SUFFIX,redirector.gvt1.com
-DOMAIN-SUFFIX,redirector.offline-maps.gvt1.com
-DOMAIN-SUFFIX,redirector.snap.gvt1.com
 DOMAIN-SUFFIX,registry.google
 DOMAIN-SUFFIX,revolv.com
 DOMAIN-SUFFIX,ridepenguin.com
@@ -919,3 +904,11 @@ DOMAIN,alt6-mtalk.google.com @!cn
 DOMAIN,mtalk.google.com @!cn
 DOMAIN-SUFFIX,redirector.c.youtubeeducation.com
 DOMAIN-SUFFIX,gemma.ai
+DOMAIN-SUFFIX,ggpht.com
+DOMAIN-SUFFIX,gvt1.com
+DOMAIN-SUFFIX,gvt2.com
+DOMAIN-SUFFIX,youtu.be
+DOMAIN-SUFFIX,youtube-nocookie.com
+DOMAIN-SUFFIX,youtube.com
+DOMAIN-SUFFIX,yt.be
+DOMAIN-SUFFIX,ytimg.com
