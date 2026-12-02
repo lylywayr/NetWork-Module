@@ -1,4 +1,4 @@
-# 去广告合并
+# 自用去广告合集
 
 ## 说明
 
@@ -22,7 +22,7 @@
 
 ## 文件
 
-- `去广告合并.sgmodule`
+- `自用去广告合集.sgmodule`
 - `cainiao.js`（奶思原版，处理菜鸟 ads 与会话列表）
 - `zhihu.js`（奶思原版，处理知乎信息流与配置）
 - `header.js`（奶思原版，对菜鸟 UA 的 `amdc/mobileDispatch` 返回 404，断掉 HTTPDNS 调度）
@@ -31,8 +31,8 @@
 
 ## 安装
 
-- Surge：导入 `https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E5%8E%BB%E5%B9%BF%E5%91%8A%E5%90%88%E5%B9%B6/%E5%8E%BB%E5%B9%BF%E5%91%8A%E5%90%88%E5%B9%B6.sgmodule`
-- 深链：`surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2Flylywayr%2FNetWork-Module%2Fmain%2FSurge%2F%25E6%25A8%25A1%25E5%259D%2597-%25E5%258E%25BB%25E5%25B9%25BF%25E5%2591%258A%25E5%2590%2588%25E5%25B9%25B6%2F%25E5%258E%25BB%25E5%25B9%25BF%25E5%2591%258A%25E5%2590%2588%25E5%25B9%25B6.sgmodule`
+- Surge：导入 `https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E8%87%AA%E7%94%A8%E5%8E%BB%E5%B9%BF%E5%91%8A%E5%90%88%E9%9B%86/%E8%87%AA%E7%94%A8%E5%8E%BB%E5%B9%BF%E5%91%8A%E5%90%88%E9%9B%86.sgmodule`
+- 深链：`surge:///install-module?url=https%3A%2F%2Fraw.githubusercontent.com%2Flylywayr%2FNetWork-Module%2Fmain%2FSurge%2F%25E6%25A8%25A1%25E5%259D%2597-%25E8%2587%25AA%25E7%2594%25A8%25E5%258E%25BB%25E5%25B9%25BF%25E5%2591%258A%25E5%2590%2588%25E9%259B%2586%2F%25E8%2587%25AA%25E7%2594%25A8%25E5%258E%25BB%25E5%25B9%25BF%25E5%2591%258A%25E5%2590%2588%25E9%259B%2586.sgmodule`
 
 历史模块已废弃，装本模块后请删除：`三合一去广告（菜鸟 · 知乎 · 高德）`、`今日水印相机去广告`、`去广告合集`。
 
@@ -61,7 +61,7 @@
 
 ## 维护记录
 
-- 2026-11-24：定名 `模块-去广告合并` / `去广告合并.sgmodule`，路径从此固定；内容为菜鸟 + 知乎 + 高德 + 今日水印相机。
+- 2026-11-24：定名 `模块-自用去广告合集` / `自用去广告合集.sgmodule`，路径从此固定；内容为菜鸟 + 知乎 + 高德 + 今日水印相机。
 - 2026-11-24：并入波点音乐去广告部分，解锁留在 `模块-波点音乐解锁`。
 - 2026-11-27：补奶思 `JinRiShuiYinCamera.sgmodule` 的 `api.sogaha.cn/ssp/ad/get?ip` Map Local（今日水印相机 3.0.5xx 新版广告接口），MITM 同步加 `api.sogaha.cn`；ZenmoFeiShi 规则数由「16 条」更正为 17 条。
 - 2026-11-27：按脱壳包 `com.xhey.XCamera 3.0.500 (202611191233)` 复核。包内 19 个 framework，广告侧为 GDTMobSDK / KSAdSDK / SmartdigimktSDK（聚合，内含 anythink、admob 适配）+ 主二进制里的百度 mobads、穿山甲 CSJ、Sigmob、1rtb、神策。据此新增 `pglstatp-toutiao.com`、`pangolin-sdk-toutiao.com`、`cpro.baidustatic.com`、`kskwai.com`、`gskwai.com`、`s.e.kuaishou.com`、`ulog-sdk.ksapisrv.com`、`zt.gifshow.com`、`static.yximgs.com`、`sdk-report.1rtb.com`、`1rtb.com`；xhey 路径规则放宽到任意子域并补 `app/ad_plan/`（包内 `XHAdConfig` 的 `app/ad_plan/delivery/plans`）。
