@@ -1,9 +1,9 @@
 # NAME: GlobalMedia（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/disney | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/hbo | https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/primevideo | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/GlobalMedia.list
-# CONTRIB: repo:previous=16 | geosite:disney=6 | geosite:primevideo=10 | rule:Rules/GlobalMedia.list=1671
-# SYNCED: 2026-11-29 00:45:09 +0000
+# CONTRIB: repo:previous=1656 | geosite:disney=6 | geosite:primevideo=10 | rule:Rules/GlobalMedia.list=390
+# SYNCED: 2026-11-30 23:19:57 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 1656
+# TOTAL: 1714
 
 DOMAIN,disneyplus.com.ssl.sc.omtrdc.net
 DOMAIN,disney.my.sentry.io @ads @telemetry
@@ -1661,3 +1661,61 @@ IP-CIDR6,2a00:86c0:99::/48
 IP-CIDR6,2a00:86c0::/32
 IP-CIDR6,2a00:86c0:ff0a::/48
 IP-CIDR6,2a03:5640::/32
+DOMAIN,apm-misaka.biliapi.net
+DOMAIN,cbsi.live.ott.irdeto.com
+DOMAIN,cbsplaylistserver.aws.syncbak.com
+DOMAIN,cbsservice.aws.syncbak.com
+DOMAIN,hls-hichannel.cdn.hinet.net
+DOMAIN,intl-rcd.iqiyi.com
+DOMAIN,intl-subscription.iqiyi.com
+DOMAIN,intl.iqiyi.com
+DOMAIN,p-bstarstatic.akamaized.net
+DOMAIN,p.bstarstatic.com
+DOMAIN,upos-bstar-mirrorakam.akamaized.net
+DOMAIN,upos-bstar1-mirrorakam.akamaized.net
+DOMAIN-SUFFIX,abema-tv.com
+DOMAIN-SUFFIX,akabeesoft2.com
+DOMAIN-SUFFIX,akabeesoft3.com
+DOMAIN-SUFFIX,akatsukiworks.com
+DOMAIN-SUFFIX,alicesoft.com
+DOMAIN-SUFFIX,biliintl.com
+DOMAIN-SUFFIX,cosmiccute.com
+DOMAIN-SUFFIX,cosplaytele.com
+DOMAIN-SUFFIX,cossora.stream
+DOMAIN-SUFFIX,ddo.jp
+DOMAIN-SUFFIX,dmm-extension.com
+DOMAIN-SUFFIX,dmm.co.jp
+DOMAIN-SUFFIX,dmm.com
+DOMAIN-SUFFIX,dmm.hk
+DOMAIN-SUFFIX,hamivideo.hinet.net
+DOMAIN-SUFFIX,hanime.tv
+DOMAIN-SUFFIX,hanime1.me
+DOMAIN-SUFFIX,hembed.com
+DOMAIN-SUFFIX,hibiki-site.com
+DOMAIN-SUFFIX,himalaya.com
+DOMAIN-SUFFIX,minori.ph
+DOMAIN-SUFFIX,nowestatic.com
+DOMAIN-SUFFIX,ott.hinet.net
+DOMAIN-SUFFIX,overcast.fm
+DOMAIN-SUFFIX,porngub.com
+DOMAIN-SUFFIX,pornhub-deutsch.net
+DOMAIN-SUFFIX,pornhubapparel.com
+DOMAIN-SUFFIX,tenco.cc
+DOMAIN-SUFFIX,wheel-soft.com
+DOMAIN-KEYWORD,discovery.uplynk.com
+DOMAIN-KEYWORD,hamivideo.cdn.hinet.net
+DOMAIN-KEYWORD,qobuz
+DOMAIN-KEYWORD,tiktok
+IP-CIDR,103.5.34.153/32
+IP-CIDR,104.109.129.153/32
+IP-CIDR,118.26.32.178/32
+IP-CIDR,203.211.4.169/32
+IP-CIDR,203.211.4.193/32
+IP-CIDR,203.74.95.131/32
+IP-CIDR,203.74.95.139/32
+IP-CIDR,203.74.95.153/32
+IP-CIDR,210.201.32.11/32
+IP-CIDR,210.201.32.8/32
+IP-CIDR,210.71.227.200/32
+IP-CIDR,23.211.15.99/32
+IP-CIDR,23.53.32.88/32
