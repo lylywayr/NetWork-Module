@@ -25,6 +25,9 @@ jobs:
       - name: Build CN ASN list
         run: python3 tools/build_cn_asn.py Surge/Rules/iOS/ASN-CN.list
 
+      - name: Split game list by landing region
+        run: python3 tools/split_game_rules.py --game Surge/Rules/iOS/Game.list --out-dir Surge/Rules/iOS
+
 
       - name: Commit if changed
         run: |
