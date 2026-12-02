@@ -1,7 +1,7 @@
 # NAME: ASN-CN（CN 归属的 ASN）
 # DESC: 由 RIPE Stat country-asns 的 routed 列表生成，可替代 GEOIP,CN
 # SOURCE: https://stat.ripe.net/data/country-asns/data.json?resource=CN&lod=1
-# SYNCED: 2026-12-02 14:08 UTC
+# SYNCED: 2026-12-02 14:12 UTC
 # TOTAL: 5207
 # NOTE: 只含 routed；AWS/微软/苹果等境外注册 ASN 不在其中，避免把境外地址判成国内
 
