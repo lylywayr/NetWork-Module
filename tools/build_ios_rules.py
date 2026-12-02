@@ -25,23 +25,83 @@ SOURCES = {
     "AIGC":        [("geosite", "openai"), ("geosite", "anthropic"), ("geosite", "google-gemini"),
                     ("rule", RABBIT, "Master", "Rules/AIGC.list")],
     "Apple":       [("geosite", "apple"), ("rule", "Loyalsoldier/surge-rules", "release", "apple.txt"),
+                    ("rule", BM7, "master", "rule/Surge/Apple/Apple.list"),
                     ("rule", RABBIT, "Master", "Rules/Apple.list")],
-    "Telegram":    [("geosite", "telegram"), ("rule", "SukkaW/Surge", "master", "Source/non_ip/telegram.conf")],
-    "YouTube":     [("geosite", "youtube"), ("rule", RABBIT, "Master", "Rules/YouTube.list")],
-    "Netflix":     [("geosite", "netflix"), ("rule", RABBIT, "Master", "Rules/Netflix.list")],
-    "BiliBili":    [("geosite", "bilibili"), ("rule", RABBIT, "Master", "Rules/BiliBili.list")],
+    "Telegram":    [("geosite", "telegram"), ("rule", "SukkaW/Surge", "master", "Source/non_ip/telegram.conf"),
+                    ("rule", BM7, "master", "rule/Surge/Telegram/Telegram.list")],
+    "YouTube":     [("geosite", "youtube"), ("rule", RABBIT, "Master", "Rules/YouTube.list"),
+                    ("rule", BM7, "master", "rule/Surge/YouTube/YouTube.list")],
+    "Netflix":     [("geosite", "netflix"), ("rule", RABBIT, "Master", "Rules/Netflix.list"),
+                    ("rule", BM7, "master", "rule/Surge/Netflix/Netflix.list")],
+    "BiliBili":    [("geosite", "bilibili"), ("rule", RABBIT, "Master", "Rules/BiliBili.list"),
+                    ("rule", BM7, "master", "rule/Surge/BiliBili/BiliBili.list")],
     "TikTok":      [("geosite", "tiktok")],
     "Google":      [("geosite", "google"), ("rule", "Loyalsoldier/surge-rules", "release", "google.txt"),
                     ("rule", RABBIT, "Master", "Rules/Google.list")],
     "Gemini":      [("geosite", "google-gemini")],
-    "GitHub":      [("geosite", "github")],
-    "Microsoft":   [("geosite", "microsoft"), ("rule", "Loyalsoldier/surge-rules", "release", "microsoft.txt")],
+    "GitHub":      [("geosite", "github"), ("rule", BM7, "master", "rule/Surge/GitHub/GitHub.list")],
+    "Microsoft":   [("geosite", "microsoft"), ("rule", "Loyalsoldier/surge-rules", "release", "microsoft.txt"),
+                    ("rule", BM7, "master", "rule/Surge/Microsoft/Microsoft.list")],
     "Game":        [("geosite", "steam"), ("geosite", "epicgames"), ("geosite", "blizzard"),
                     ("geosite", "nintendo"), ("geosite", "playstation"), ("geosite", "riot"),
                     ("rule", RABBIT, "Master", "Rules/Game.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
+                    ("rule", BM7, "master", "rule/Surge/GlobalMedia/GlobalMedia.list"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
 }
+
+
+# 合并后必须命中的关键域名（任一即可），防空清单/错配上游静默写入
+KEY_DOMAINS = {
+    "AIGC":        ["openai.com", "anthropic.com", "claude.ai"],
+    "Apple":       ["apple.com", "icloud.com"],
+    "Telegram":    ["telegram.org", "t.me"],
+    "YouTube":     ["youtube.com", "googlevideo.com"],
+    "Netflix":     ["netflix.com", "nflxvideo.net"],
+    "BiliBili":    ["bilibili.com", "hdslb.com"],
+    "TikTok":      ["tiktok.com", "tiktokcdn.com"],
+    "Google":      ["google.com", "googleapis.com"],
+    "Gemini":      ["gemini", "google"],
+    "GitHub":      ["github.com", "githubusercontent.com"],
+    "Microsoft":   ["microsoft.com", "windows.com", "office.com"],
+    "Game":        ["steam", "epicgames", "blizzard", "nintendo", "playstation", "riot"],
+    "GlobalMedia": ["netflix.com", "disney", "hbo", "primevideo", "spotify.com"],
+}
+
+
+# 不该出现在该类清单里的域名（明显串类），用于「不属于」校验
+FORBIDDEN_DOMAINS = {
+    "Apple":       ["google.com", "microsoft.com", "telegram.org"],
+    "Google":      ["apple.com", "microsoft.com", "netflix.com"],
+    "Microsoft":   ["apple.com", "google.com"],
+    "Telegram":    ["google.com", "apple.com"],
+    "YouTube":     ["netflix.com", "spotify.com"],
+    "Netflix":     ["youtube.com", "spotify.com", "bilibili.com"],
+    "BiliBili":    ["youtube.com", "netflix.com", "tiktok.com"],
+    "TikTok":      ["youtube.com", "netflix.com", "bilibili.com"],
+    "GitHub":      ["apple.com", "netflix.com"],
+    "GlobalMedia": ["bilibili.com", "taobao.com"],
+    "AIGC":        ["taobao.com", "bilibili.com"],
+}
+
+
+def check_forbidden(name, rules):
+    """返回不该出现的域名列表；空表示通过。"""
+    want = FORBIDDEN_DOMAINS.get(name)
+    if not want:
+        return []
+    blob = "\n".join(str(r).lower() for r in rules)
+    return [w for w in want if ("suffix," + w) in blob or ("domain," + w) in blob]
+
+
+def check_anchors(name, rules):
+    """合并结果里至少要出现一个该类的关键域名，否则视为数据异常。"""
+    want = KEY_DOMAINS.get(name)
+    if not want:
+        return []
+    blob = "\n".join(str(r).lower() for r in rules)
+    hit = [w for w in want if w in blob]
+    return [] if hit else want
 
 
 DROP_TYPES = {"PROCESS-NAME"}
@@ -137,7 +197,8 @@ def dedupe(rules):
 
 def build_category(name, sources):
     merged, contrib = [], {}
-    # 仓内现有清单也作为最低优先级的源：上游全挂时也不会掉覆盖，只会往上加
+    # 公开权威源是必须的；仓内旧文件作为额外的低优先级源，上游临时抽风时不会掉覆盖。
+    # 上一条目被上游删除后会残留，因此合并后必须过「缺失 / 不属于」两道校验。
     existing = os.path.join(OUT_DIR, f"{name}.list")
     if os.path.exists(existing):
         prev = parse_surge(io.open(existing, encoding="utf-8").read())
@@ -174,6 +235,15 @@ def build_category(name, sources):
         merged.extend(rules)
     final = dedupe(merged)
     if len(final) < MIN_RULES:
+        print(f"    ! 合并后仅 {len(final)} 条，低于下限 {MIN_RULES}")
+        return None, contrib, False
+    miss = check_anchors(name, final)
+    if miss:
+        print(f"    ! 关键域名缺失 {miss}，拒绝写入")
+        return None, contrib, False
+    bad = check_forbidden(name, final)
+    if bad:
+        print(f"    ! 混入不属于该类的域名 {bad}，拒绝写入")
         return None, contrib, False
     # 有两个以上来源成功时，合并结果可信，不再拿旧文件比大小
     return final, contrib, len(contrib) >= 2
