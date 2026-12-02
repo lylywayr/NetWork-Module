@@ -22,6 +22,9 @@ jobs:
       - name: Sync lists
         run: python3 tools/build_ios_rules.py
 
+      - name: Build CN ASN list
+        run: python3 tools/build_cn_asn.py Surge/Rules/iOS/ASN-CN.list
+
 
       - name: Commit if changed
         run: |
