@@ -16,26 +16,25 @@
 
 ## 清单
 
-| 文件 | 上游来源 | 用途 |
-| --- | --- | --- |
-| `AIGC.list` | v2fly geosite + Rabbit-Spec | 智能助理 |
-| `Apple.list` | v2fly geosite + Loyalsoldier + Rabbit-Spec | 苹果服务 |
-| `Telegram.list` | v2fly geosite + SukkaW | 电报信息 |
-| `YouTube.list` | v2fly geosite + Rabbit-Spec | 油管影音 |
-| `Netflix.list` | v2fly geosite + Rabbit-Spec | 奈飞影厅 |
-| `BiliBili.list` | v2fly geosite + Rabbit-Spec | 哔哩哔哩 |
-| `TikTok.list` | v2fly geosite | 抖音国际 |
-| `Google.list` | v2fly geosite + Loyalsoldier + Rabbit-Spec | 谷歌服务 |
-| `Gemini.list` | v2fly geosite | 谷歌服务 |
-| `GitHub.list` | v2fly geosite | 代码仓库 |
-| `Microsoft.list` | v2fly geosite + Loyalsoldier | 微软服务 |
-| `Game.list` | v2fly geosite + Rabbit-Spec | 游戏源清单（供拆分） |
-| `GameCN.list` | 由 `Game.list` 按落地归属拆分 | 国内游戏（直连） |
-| `GameCN.dset` | 由 `GameCN.list` 转 DOMAIN-SET | 国内游戏（直连，Rule 实际引用） |
-| `GameIntl.list` | 由 `Game.list` 按落地归属拆分 | 游戏平台 |
-| `GlobalMedia.list` | v2fly geosite + Rabbit-Spec | 境外媒体 |
-
-剔除数量随上游变动，实际值以每个文件头部 `# TOTAL:` 为准。
+| 文件 | 说明 |
+| --- | --- |
+| `AIGC.list` | 智能助理 |
+| `ASN-CN.list` | 国内直连（ASN 判定） |
+| `Apple.list` | 苹果服务 |
+| `BiliBili.list` | 哔哩哔哩 |
+| `Game.list` | 游戏源清单（供拆分） |
+| `GameCN.dset` | 国内游戏（直连，Rule 引用此文件） |
+| `GameCN.list` | 国内游戏（拆分产物） |
+| `GameIntl.list` | 游戏平台 |
+| `Gemini.list` | 谷歌服务 |
+| `GitHub.list` | 代码仓库 |
+| `GlobalMedia.list` | 境外媒体 |
+| `Google.list` | 谷歌服务 |
+| `Microsoft.list` | 微软服务 |
+| `Netflix.list` | 奈飞影厅 |
+| `Telegram.list` | 电报信息 |
+| `TikTok.list` | 抖音国际 |
+| `YouTube.list` | 油管影音 |
 
 ## 引用
 
