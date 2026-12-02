@@ -96,6 +96,10 @@ def classify(line, nets):
     d = rule_domain(line)
     if not d:
         return True  # 非域名规则（IP 等）默认留在 Intl
+    # .cn 一律算国内：CI 跑在海外，这些域名常常解析超时，
+    # 一旦误分到 Intl 会先于 Rule 里的 DOMAIN-SUFFIX,cn 命中，导致国内游戏绕代理
+    if d.lower().endswith(".cn"):
+        return True
     for ip in resolve(d):
         if in_cn_ip(ip, nets):
             return True
