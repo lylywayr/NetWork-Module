@@ -60,6 +60,7 @@
 - `脚本-通用脚本合集`
 
 ## 模块目录
+- `模块-Biliverse-Enhanced`
 - `模块-B站净化`
 - `模块-B站去广告`
 - `模块-B站每日任务`
@@ -68,6 +69,7 @@
 - `模块-GitHubRaw加速`
 - `模块-GitHub私有Raw`
 - `模块-IP纯净度检测`
+- `模块-iRingo-WeatherKit`
 - `模块-LinuxDo屏蔽用户`
 - `模块-macOS翻译修复`
 - `模块-PingMe签到`

@@ -413,7 +413,7 @@ def check_rule_artifacts():
 
 # 模块类别白名单（AGENTS §1.65）
 ALLOWED_CATEGORIES = {"广告拦截", "工具面板", "解锁增强", "签到任务"}
-CATEGORY_LINE = re.compile(r"^#!category=(.+)$", re.M)
+CATEGORY_LINE = re.compile(r"^#!\s*category\s*=\s*(.+)$", re.M)
 
 
 def check_module_categories():
