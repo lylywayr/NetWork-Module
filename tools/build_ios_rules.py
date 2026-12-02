@@ -281,9 +281,16 @@ def write(name, final, contrib, urls, check_only, trust=False):
 
 def main():
     check_only = "--check" in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    only = args[0].upper() if args else None
+    if only and only not in SOURCES:
+        print(f"未知清单：{only}；可选：{', '.join(SOURCES)}", file=sys.stderr)
+        return 2
     os.makedirs(OUT_DIR, exist_ok=True)
     changed = 0
     for name, sources in SOURCES.items():
+        if only and name != only:
+            continue
         final, contrib, trust = build_category(name, sources)
         if final is None:
             print(f"    ! {name} 合并结果过少，保留旧文件")

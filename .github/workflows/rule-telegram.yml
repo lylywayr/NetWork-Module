@@ -1,0 +1,48 @@
+name: 规则 · Telegram
+
+on:
+  schedule:
+    - cron: "22 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nm-commit
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Telegram.list
+        run: python3 tools/build_ios_rules.py Telegram
+
+      - name: Self-check
+        run: python3 tools/check_repo.py --skip-refs
+
+      - name: Commit
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain "Surge/Rules/iOS/Telegram.list")" ]; then
+            echo "no change"
+            exit 0
+          fi
+          git add "Surge/Rules/iOS/Telegram.list"
+          git commit -m "规则 · Telegram: $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do
+            git pull --no-rebase --no-edit -q || true
+            git push && break
+            sleep 5
+          done
