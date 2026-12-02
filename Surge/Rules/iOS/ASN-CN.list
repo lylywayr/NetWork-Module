@@ -2,9 +2,9 @@
 # DESC: 多源合并去重后校验生成，可替代 GEOIP,CN
 # SOURCES: RIPE Stat country-asns (routed) | APNIC delegated | ip2asn x 国内 IP 段
 # STATS: ripe 5208 | apnic 601 | bgp 496 | merged 5510
-# SYNCED: 2026-12-02 22:26 UTC
+# SYNCED: 2026-12-02 22:52 UTC
 # TOTAL: 5510
-# PREV: 5509
+# PREV: 5510
 # CHECK: 缺 [4134, 4808, 4812, 4837, 9808] 即拒绝；含 [714, 2914, 4249, 8075, 9318, 13335, 15169, 16509] 即拒绝
 
 IP-ASN,1010
