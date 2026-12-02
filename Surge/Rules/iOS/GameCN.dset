@@ -1,11 +1,10 @@
 # NAME: GameCN（DOMAIN-SET）
 # SOURCE: Surge/Rules/iOS/Game.list
-# SYNCED: 2026-12-02 15:44 UTC
-# TOTAL: 38
+# SYNCED: 2026-12-02 22:27 UTC
+# TOTAL: 36
 
 lv.queniujq.cn
 xz.pphimalayanrt.com
-.bluearchive-cn.com
 .client-update.queniuqe.com
 .csgo.com.cn
 .csgo.wmsj.cn
@@ -31,7 +30,6 @@ xz.pphimalayanrt.com
 .nintendolabo.cn
 .nintendoswitch.cn
 .nintendoswitch.com.cn
-.st.dl.bscstorage.net
 .st.dl.eccdnx.com
 .steamchina.com
 .supermariobros.com.cn

@@ -1,7 +1,7 @@
 # NAME: Game Intl（按解析落地拆分）
 # SOURCE: Surge/Rules/iOS/Game.list
 # NOTE: 解析落地在境外或无解析 → 游戏平台
-# TOTAL: 844
+# TOTAL: 846
 
 DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
@@ -153,6 +153,7 @@ DOMAIN-SUFFIX,blackboxgames.com
 DOMAIN-SUFFIX,blizzard.com
 DOMAIN-SUFFIX,blizzardgearstore.com
 DOMAIN-SUFFIX,blox.com
+DOMAIN-SUFFIX,bluearchive-cn.com
 DOMAIN-SUFFIX,bluearchive.jp
 DOMAIN-SUFFIX,blz-contentstack.com
 DOMAIN-SUFFIX,bohemia.net
@@ -675,6 +676,7 @@ DOMAIN-SUFFIX,spyjinx.com
 DOMAIN-SUFFIX,spyrothedragon.com
 DOMAIN-SUFFIX,squadbusters.com
 DOMAIN-SUFFIX,ssx3.com
+DOMAIN-SUFFIX,st.dl.bscstorage.net
 DOMAIN-SUFFIX,st.dl.pinyuncloud.com
 DOMAIN-SUFFIX,star-conflict.com
 DOMAIN-SUFFIX,starcraft.com
