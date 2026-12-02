@@ -1,7 +1,7 @@
 # NAME: Game Intl（按解析落地拆分）
 # SOURCE: Surge/Rules/iOS/Game.list
 # NOTE: 解析落地在境外或无解析 → 游戏平台
-# TOTAL: 844
+# TOTAL: 852
 
 DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
@@ -324,6 +324,7 @@ DOMAIN-SUFFIX,gog.com
 DOMAIN-SUFFIX,gogalaxy.com
 DOMAIN-SUFFIX,gooblox.com
 DOMAIN-SUFFIX,gpstatic.com
+DOMAIN-SUFFIX,gstore.val.manlaxy.com
 DOMAIN-SUFFIX,hackyourconsole.com
 DOMAIN-SUFFIX,hayday.com
 DOMAIN-SUFFIX,haydaygame.com
@@ -465,6 +466,12 @@ DOMAIN-SUFFIX,nexongames.co.kr
 DOMAIN-SUFFIX,nexus-cdn.com
 DOMAIN-SUFFIX,nexusmods.com
 DOMAIN-SUFFIX,nfsworld.com
+DOMAIN-SUFFIX,nikke-de.com
+DOMAIN-SUFFIX,nikke-en.com
+DOMAIN-SUFFIX,nikke-fr.com
+DOMAIN-SUFFIX,nikke-jp.com
+DOMAIN-SUFFIX,nikke-kr.com
+DOMAIN-SUFFIX,nikke-sea.com
 DOMAIN-SUFFIX,nintendo-europe-sales.com
 DOMAIN-SUFFIX,nintendo-europe.com
 DOMAIN-SUFFIX,nintendo.at
@@ -675,6 +682,7 @@ DOMAIN-SUFFIX,spyjinx.com
 DOMAIN-SUFFIX,spyrothedragon.com
 DOMAIN-SUFFIX,squadbusters.com
 DOMAIN-SUFFIX,ssx3.com
+DOMAIN-SUFFIX,st.dl.bscstorage.net
 DOMAIN-SUFFIX,st.dl.pinyuncloud.com
 DOMAIN-SUFFIX,star-conflict.com
 DOMAIN-SUFFIX,starcraft.com
