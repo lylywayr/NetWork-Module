@@ -1,7 +1,7 @@
 # NAME: Game CN（按解析落地拆分）
 # SOURCE: Surge/Rules/iOS/Game.list
 # NOTE: 解析落地在中国大陆 → 直连
-# TOTAL: 38
+# TOTAL: 30
 
 DOMAIN,lv.queniujq.cn
 DOMAIN,xz.pphimalayanrt.com
@@ -14,7 +14,6 @@ DOMAIN-SUFFIX,dota2.com.cn
 DOMAIN-SUFFIX,dota2.wmsj.cn
 DOMAIN-SUFFIX,dungeonkeeper.cn
 DOMAIN-SUFFIX,dungeonkeeper.com.cn
-DOMAIN-SUFFIX,gstore.val.manlaxy.com
 DOMAIN-SUFFIX,leagueoflegends.cn
 DOMAIN-SUFFIX,legendofzelda.cn
 DOMAIN-SUFFIX,legendofzelda.com.cn
@@ -22,16 +21,9 @@ DOMAIN-SUFFIX,lpl.com.cn
 DOMAIN-SUFFIX,mariokart.cn
 DOMAIN-SUFFIX,mariokart.com.cn
 DOMAIN-SUFFIX,miitomo.com.cn
-DOMAIN-SUFFIX,nikke-de.com
-DOMAIN-SUFFIX,nikke-en.com
-DOMAIN-SUFFIX,nikke-fr.com
-DOMAIN-SUFFIX,nikke-jp.com
-DOMAIN-SUFFIX,nikke-kr.com
-DOMAIN-SUFFIX,nikke-sea.com
 DOMAIN-SUFFIX,nintendolabo.cn
 DOMAIN-SUFFIX,nintendoswitch.cn
 DOMAIN-SUFFIX,nintendoswitch.com.cn
-DOMAIN-SUFFIX,st.dl.bscstorage.net
 DOMAIN-SUFFIX,st.dl.eccdnx.com
 DOMAIN-SUFFIX,steamchina.com
 DOMAIN-SUFFIX,supermariobros.com.cn
