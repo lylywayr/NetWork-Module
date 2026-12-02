@@ -29,6 +29,9 @@ jobs:
         run: python3 tools/split_game_rules.py --game Surge/Rules/iOS/Game.list --out-dir Surge/Rules/iOS
 
 
+      - name: Self-check (docs & artifacts)
+        run: python3 tools/check_repo.py --skip-refs
+
       - name: Commit if changed
         run: |
           git config user.name  "github-actions[bot]"
@@ -40,3 +43,6 @@ jobs:
             git commit -m "chore(iOS rules): 同步上游 $(date -u +%Y-%m-%d)"
             git push
           fi
+
+      - name: Self-check (links, after push)
+        run: python3 tools/check_repo.py
