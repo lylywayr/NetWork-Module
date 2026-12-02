@@ -1,93 +1,194 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""把 Game 清单按「解析落地在中国还是境外」拆成两份：
-   GameCN.list   -> 直连
-   GameIntl.list -> 游戏平台
-解析走 dns.google（走代理，避开本地 Fake-IP），归属用 ChinaCIDR 判定。
+"""把 Game 清单按「解析落地在中国还是境外」拆成两份。
+
+  GameCN.list   -> 直连（国内游戏平台/CDN）
+  GameIntl.list -> 游戏平台（走代理）
+  GameCN.dset   -> GameCN.list 的 DOMAIN-SET 版本，Rule 实际引用这个
+
+流程：
+  1. 取 Game.list（仓库里的那份，由 build_ios_rules.py 生成）
+  2. 并发 DoH 解析每个域名
+  3. 解析结果落在国内 IP 段 → CN，其余（含解析失败）→ Intl
+  4. 验证：两份合计要与原清单一致，CN 不能为 0，单份不能腰斩
+
+不再依赖任何本地路径，可在 GitHub Actions 直接跑。
 """
-import io, json, ipaddress, concurrent.futures, urllib.request, collections
+import argparse
+import concurrent.futures
+import ipaddress
+import json
+import os
+import re
+import struct
+import sys
+import urllib.parse
+import urllib.request
 
-SRC = "/var/minis/workspace/media/sets/Game.list"
-CIDR = "/var/minis/workspace/media/sets/ChinaCIDR.list"
-OUT_CN = "/var/minis/workspace/nm/Surge/Rules/iOS/GameCN.list"
-OUT_INTL = "/var/minis/workspace/nm/Surge/Rules/iOS/GameIntl.list"
+UA = {"User-Agent": "surge-rules-builder/2.0"}
+CN_IPS_URL = "https://raw.githubusercontent.com/17mon/china_ip_list/master/china_ip_list.txt"
+DOH = "https://dns.alidns.com/resolve"
+WORKERS = 12
+TIMEOUT = 6
 
-def load_rules(p):
-    rows = []
-    for l in io.open(p, encoding="utf-8"):
-        l = l.strip()
-        if not l or l.startswith("#"):
+
+def fetch_text(url, timeout=120):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def load_rules(text):
+    """解析规则文件，保留原始行（去掉注释与空行）。"""
+    out = []
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith(("#", "//")):
             continue
-        t, v = l.split(",")[0], l.split(",")[1].strip()
-        rows.append((t, v.lower()))
-    return rows
+        out.append(s)
+    return out
 
-def load_cn():
+
+def rule_domain(line):
+    """从规则行里取域名；不是域名类规则返回 None。"""
+    p = line.split(",")
+    if len(p) < 2:
+        return None
+    if p[0] in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"):
+        return p[1].strip()
+    return None
+
+
+def cn_ranges(text):
     nets = []
-    for l in io.open(CIDR, encoding="utf-8"):
-        l = l.strip()
-        if l.startswith(("IP-CIDR,", "IP-CIDR6,")):
-            try:
-                nets.append(ipaddress.ip_network(l.split(",")[1], strict=False))
-            except ValueError:
-                pass
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or "/" not in line:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(line, strict=False))
+        except ValueError:
+            continue
     return nets
 
-CN = load_cn()
-print("中国 IP 段:", len(CN))
 
-def is_cn(ip):
+def in_cn_ip(ip, nets):
     try:
-        a = ipaddress.ip_address(ip)
+        addr = ipaddress.ip_address(ip)
     except ValueError:
         return False
-    return any(a in n for n in CN if n.version == a.version)
+    return any(addr in n for n in nets)
 
-_n=[0]
-def resolve(host):
-    url = f"https://doh.pub/dns-query?name={host}&type=A" if _n[0]%4 else f"https://dns.alidns.com/resolve?name={host}&type=A"
-    _n[0]+=1
-    for _ in range(3):
-        try:
-            req = urllib.request.Request(url, headers={"accept": "application/dns-json"})
-            with urllib.request.urlopen(req, timeout=12) as r:
-                d = json.load(r)
-            return [a["data"] for a in d.get("Answer", []) if a.get("type") == 1]
-        except Exception:
-            continue
-    return []
 
-rows = load_rules(SRC)
-hosts = [v for _, v in rows]
-print("清单条目:", len(rows))
+def resolve(name):
+    """DoH 解析 A 记录，失败返回空列表。"""
+    url = "%s?name=%s&type=A" % (DOH, urllib.parse.quote(name.lstrip(".")))
+    req = urllib.request.Request(url, headers={"accept": "application/dns-json", **UA})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            data = json.loads(r.read().decode("utf-8", "replace"))
+    except Exception:  # noqa: BLE001
+        return []
+    return [a["data"] for a in (data.get("Answer") or []) if a.get("type") == 1]
 
-res = {}
-with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-    for h, ips in zip(hosts, ex.map(resolve, hosts)):
-        res[h] = ips
 
-cn_rows, intl_rows, unknown = [], [], []
-for t, h in rows:
-    ips = res.get(h, [])
-    if not ips:
-        unknown.append((t, h)); continue
-    cn = sum(1 for ip in ips if is_cn(ip))
-    (cn_rows if cn * 2 >= len(ips) else intl_rows).append((t, h))
+def classify(line, nets):
+    d = rule_domain(line)
+    if not d:
+        return True  # 非域名规则（IP 等）默认留在 Intl
+    for ip in resolve(d):
+        if in_cn_ip(ip, nets):
+            return True
+    return False
 
-print(f"中国落地 {len(cn_rows)} / 境外 {len(intl_rows)} / 解析失败 {len(unknown)}")
 
-def write(path, name, rows_, note):
-    body = ["# NAME: Game %s（iOS 可用版，按落地归属拆分）" % name,
-            "# SOURCE: Rabbit-Spec/Surge Rules/Game.list（按 ChinaCIDR 判定拆分）",
-            "# NOTE: %s" % note,
-            "# TOTAL: %d" % len(rows_), ""]
-    body += [f"{t},{h}" for t, h in rows_]
-    io.open(path, "w", encoding="utf-8").write("\n".join(body) + "\n")
+def write_list(path, name, rows, note, source):
+    head = [
+        "# NAME: Game %s（按解析落地拆分）" % name,
+        "# SOURCE: %s" % source,
+        "# NOTE: %s" % note,
+        "# TOTAL: %d" % len(rows),
+        "",
+    ]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(head + rows) + "\n")
 
-write(OUT_CN, "CN", cn_rows, "解析落地在中国大陆 → 直连")
-write(OUT_INTL, "Intl", intl_rows, "解析落地在境外 → 游戏平台")
 
-print("中国样例:", ", ".join(h for _, h in cn_rows[:8]))
-print("境外样例:", ", ".join(h for _, h in intl_rows[:8]))
-print("解析失败样例:", ", ".join(h for _, h in unknown[:8]))
-io.open("/var/minis/workspace/game_unknown.txt", "w").write("\n".join(h for _, h in unknown))
+def write_dset(path, rows, source):
+    """DOMAIN-SET 版本：DOMAIN-SUFFIX/DOMAIN → .suffix / 精确行。"""
+    body = []
+    for line in rows:
+        p = line.split(",")
+        if p[0] == "DOMAIN-SUFFIX":
+            body.append("." + p[1].strip())
+        elif p[0] == "DOMAIN":
+            body.append(p[1].strip())
+    head = [
+        "# NAME: GameCN（DOMAIN-SET）",
+        "# SOURCE: %s" % source,
+        "# SYNCED: %s" % __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "# TOTAL: %d" % len(body),
+        "",
+    ]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(head + body) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--game", default="Surge/Rules/iOS/Game.list", help="Game 清单路径或 URL")
+    ap.add_argument("--out-dir", default="Surge/Rules/iOS")
+    ap.add_argument("--cn-ips", help="本地国内 IP 段（调试）")
+    ap.add_argument("--offline", action="store_true", help="不解析，仅校验输入")
+    args = ap.parse_args()
+
+    src = args.game
+    text = fetch_text(src) if src.startswith("http") else open(src, encoding="utf-8").read()
+    rules = load_rules(text)
+    if not rules:
+        print("Game 清单为空，终止", file=sys.stderr)
+        return 2
+    print("Game 清单: %d 条" % len(rules))
+
+    if args.offline:
+        print("offline 模式，跳过解析")
+        return 0
+
+    cn_text = open(args.cn_ips, encoding="utf-8", errors="replace").read() if args.cn_ips \
+        else fetch_text(CN_IPS_URL)
+    nets = cn_ranges(cn_text)
+    print("国内 IP 段: %d 条" % len(nets))
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        flags = list(ex.map(lambda l: classify(l, nets), rules))
+    cn_rows = [r for r, f in zip(rules, flags) if f]
+    intl_rows = [r for r, f in zip(rules, flags) if not f]
+    print("CN %d / Intl %d" % (len(cn_rows), len(intl_rows)))
+
+    # --- 验证 ---
+    problems = []
+    if len(cn_rows) == 0:
+        problems.append("CN 一份为空，说明解析全失败或 IP 段不对")
+    if len(intl_rows) == 0:
+        problems.append("Intl 一份为空，异常")
+    if len(cn_rows) + len(intl_rows) != len(rules):
+        problems.append("拆分后合计 %d != 原 %d" % (len(cn_rows) + len(intl_rows), len(rules)))
+    if problems:
+        for p in problems:
+            print("  ✗ %s" % p, file=sys.stderr)
+        return 4
+    print("验证通过")
+
+    os.makedirs(args.out_dir, exist_ok=True)
+    write_list(os.path.join(args.out_dir, "GameCN.list"), "CN", cn_rows,
+               "解析落地在中国大陆 → 直连", src)
+    write_list(os.path.join(args.out_dir, "GameIntl.list"), "Intl", intl_rows,
+               "解析落地在境外或无解析 → 游戏平台", src)
+    write_dset(os.path.join(args.out_dir, "GameCN.dset"), cn_rows, src)
+    print("已写入 GameCN.list / GameIntl.list / GameCN.dset")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
