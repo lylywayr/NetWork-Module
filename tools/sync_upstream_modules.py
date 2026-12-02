@@ -1,235 +1,315 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""把上游 Surge 模块本地化到本仓，并每日检测上游更新自动同步。
+"""把上游模块连同它引用的脚本一起本地化到本仓，并每日跟随上游更新。
 
-做什么：
-  1. 拉上游 `releases/latest/download/<name>.sgmodule`
-  2. 找出里面所有 `https://github.com/<owner>/<repo>/releases/download/<tag>/<file>.js`
-  3. 下载这些脚本，把 sgmodule 里的地址换成本仓 raw
-  4. 上游 `.sgmodule` 内容变化时重跑 1-3；脚本内容按 sha256 比对，变了也重下
-  5. 上游版本号 / 日期变化写进 README 与 SOURCE.md
-
-为什么不直接引用上游发布地址：
-  上游把脚本挂在 `releases/download/v0.6.4/...` 这种**版本号写死**的路径上，
-  一升版旧路径就 404（Biliverse 从 `BiliBili.*` 改名 `Biliverse.*` 就是这么坏的），
-  模块更新检查随即失败。本地化后地址由本仓维护，不随上游改名失效。
+约定（AGENTS.md §1.4 / §2.3）：
+  模块根目录   <品牌><功能>.sgmodule、<功能>-<用途>.js
+  上游/        SOURCE.md、原版-<原件>（字节不改）
 
 用法：
-  python3 tools/sync_upstream_modules.py            # 同步全部
-  python3 tools/sync_upstream_modules.py --check    # 只检查有无更新，不写文件
-  python3 tools/sync_upstream_modules.py <dir>      # 只同步一个模块目录
+  python3 tools/sync_upstream_modules.py            # 有变化就写入
+  python3 tools/sync_upstream_modules.py --check    # 只报告，不写
+  python3 tools/sync_upstream_modules.py --only id  # 只处理一条
 """
-import argparse
+
 import hashlib
+import io
 import json
 import os
 import re
 import sys
+import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW = "https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/"
-UA = {"User-Agent": "surge-module-sync/1.0"}
+RAW = ("https://raw.githubusercontent.com/lylywayr/NetWork-Module"
+       "/main/")
+UA = "Mozilla/5.0 (compatible; NetWork-Module sync)"
 
-RELEASE_URL = re.compile(
-    r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/releases/download/[^/]+/([A-Za-z0-9._-]+)")
-HEADER = re.compile(r"^#!\s*([A-Za-z-]+)\s*=\s*(.*)$", re.M)
-
+# 每条：目录、slug（脚本命名前缀）、上游仓库、模块资产名、上游地址、说明
 MODULES = [
     {
+        "id": "biliverse-enhanced",
         "dir": "Surge/模块-Biliverse-Enhanced",
-        "upstream": "https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.sgmodule",
-        "title": "Biliverse · Enhanced",
-        "note": "哔哩哔哩增强模式：首页/分区/我的页自定义，功能增强",
+        "slug": "enhanced",
+        "repo": "Biliverse/Enhanced",
+        "asset": "Biliverse.Enhanced.sgmodule",
+        "local_sg": "Biliverse.Enhanced.sgmodule",
         "category": "工具面板",
+        "note": "哔哩哔哩增强模式：首页/分区/我的页自定义，功能增强",
     },
     {
+        "id": "iringo-weatherkit",
         "dir": "Surge/模块-iRingo-WeatherKit",
-        "upstream": "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.sgmodule",
-        "title": "iRingo · WeatherKit",
-        "note": "恢复中国大陆的 Apple 天气（WeatherKit）数据",
+        "slug": "weatherkit",
+        "repo": "NSRingo/WeatherKit",
+        "asset": "iRingo.WeatherKit.sgmodule",
+        "local_sg": "iRingo.WeatherKit.sgmodule",
         "category": "工具面板",
+        "note": "恢复中国大陆的 Apple 天气（WeatherKit）数据",
+    },
+]
+
+UA_SCRIPT = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
+UA_DATA = re.compile(r'data="(https?://[^"]+)"')
+VERSION = re.compile(r"^#!\s*version\s*=\s*(\S+)\s*$", re.M)
+CATEGORY = re.compile(r"^#!\s*category\s*=.*$", re.M)
+
+MODULES += [
+    {
+        "id": "biliverse-adblock",
+        "dir": "Surge/模块-Biliverse-ADBlock",
+        "slug": "adblock",
+        "repo": "Biliverse/ADBlock",
+        "asset": "BiliBili.ADBlock.sgmodule",
+        "local_sg": "Biliverse.ADBlock.sgmodule",
+        "category": "广告拦截",
+        "note": "哔哩哔哩广告拦截（开屏、信息流、详情页）",
+    },
+    {
+        "id": "biliverse-global",
+        "dir": "Surge/模块-Biliverse-Global",
+        "slug": "global",
+        "repo": "Biliverse/Global",
+        "asset": "BiliBili.Global.sgmodule",
+        "local_sg": "Biliverse.Global.sgmodule",
+        "category": "工具面板",
+        "note": "哔哩哔哩区域解锁：番剧、影视、直播",
+    },
+    {
+        "id": "biliverse-redirect",
+        "dir": "Surge/模块-Biliverse-Redirect",
+        "slug": "redirect",
+        "repo": "Biliverse/Redirect",
+        "asset": "BiliBili.Redirect.sgmodule",
+        "local_sg": "Biliverse.Redirect.sgmodule",
+        "category": "工具面板",
+        "note": "哔哩哔哩分享链接净化与跳转修复",
+    },
+    {
+        "id": "substore-beta",
+        "dir": "Surge/模块-SubStore",
+        "slug": "substore",
+        "repo": "sub-store-org/Sub-Store",
+        "url": "https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Surge-Beta.sgmodule",
+        "local_sg": "SubStore.sgmodule",
+        "category": "工具面板",
+        "note": "Sub-Store 订阅管理（Surge 正式版参数设置）",
+    },
+    {
+        "id": "tieba-signin",
+        "dir": "Surge/模块-百度贴吧签到",
+        "slug": "tieba",
+        "repo": "blackmatrix7/ios_rule_script",
+        "url": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/script/tieba/tieba_signin.sgmodule",
+        "local_sg": "TiebaSignin.sgmodule",
+        "category": "签到任务",
+        "note": "百度贴吧每日自动签到",
     },
 ]
 
 
-def fetch(url, timeout=120, binary=False):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = r.read()
-    return data if binary else data.decode("utf-8", "replace")
-
-
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def header_of(text, key):
-    for name, value in HEADER.findall(text):
-        if name.lower() == key.lower():
-            return value.strip()
-    return ""
-
-
-def localize(spec, check_only=False):
-    d = spec["dir"]
-    abs_dir = os.path.join(ROOT, d)
-    sg_name = os.path.basename(urllib.parse.urlparse(spec["upstream"]).path)
-    up_dir = os.path.join(abs_dir, "上游")
-    snap = os.path.join(up_dir, "原版-" + sg_name)
-
-    print(f"[{spec['title']}]")
+def fetch(url: str, timeout=90) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        raw = fetch(spec["upstream"])
-    except Exception as e:  # noqa: BLE001
-        print(f"  ✗ 拉取上游失败：{e}")
-        return False
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except (ssl.SSLError, urllib.error.URLError) as exc:
+        # 走 Surge MITM 时上游站点会被换成自签链；拉内容只求字节，跳过校验
+        if not ("CERTIFICATE_VERIFY_FAILED" in str(exc) or "certificate" in str(exc).lower()):
+            raise
+        ctx = ssl._create_unverified_context()
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+            return r.read()
 
-    version = header_of(raw, "version")
-    date = header_of(raw, "date")
-    old = open(snap, encoding="utf-8").read() if os.path.exists(snap) else ""
-    new_body = raw
 
-    # 找出需要本地化的脚本
-    assets = {}
-    for owner, repo, fname in RELEASE_URL.findall(raw):
-        assets[fname] = f"https://github.com/{owner}/{repo}/releases/download/"
-    missed = [f for f in assets if not re.search(r"/" + re.escape(f) + r"\b", raw)]
-    del missed  # 仅用于调试，忽略
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
 
-    changed_files = []
-    up_to_date = (new_body == old) and all(
-        os.path.exists(os.path.join(abs_dir, f)) for f in assets)
 
-    if up_to_date:
-        print(f"  上游未变（v{version}）")
-        if check_only:
-            return False
-        # 不重下脚本，但仍要检查本地化产物（类别、地址）是否与规则一致
-        localized = raw
-        for fname in assets:
-            localized = re.sub(
-                r"https://github\.com/[^/]+/[^/]+/releases/download/[^/]+/" + re.escape(fname),
-                RAW + urllib.parse.quote(d) + "/" + fname, localized)
-        cat = spec.get("category")
-        if cat:
-            localized = re.sub(r"^#!\s*category\s*=.*$", f"#!category = {cat}",
-                               localized, count=1, flags=re.M)
-        out_sg = os.path.join(abs_dir, sg_name)
-        cur = open(out_sg, encoding="utf-8").read() if os.path.exists(out_sg) else ""
-        if cur != localized:
-            open(out_sg, "w", encoding="utf-8").write(localized)
-            print("  本地化产物已按规则更新")
-            return True
-        print("  本地化产物无需改动")
-        return False
+def release_tag(repo: str) -> str:
+    try:
+        d = json.loads(fetch(f"https://api.github.com/repos/{repo}/releases/latest"))
+        return d.get("tag_name") or "?"
+    except Exception:
+        return "?"
 
-    # 下载脚本
-    blobs = {}
-    for fname in assets:
-        # 用 sgmodule 里的完整地址再去解析一次，拿到精确 tag
-        m = re.search(r"https://github\.com/[^/]+/[^/]+/releases/download/[^/]+/" + re.escape(fname), raw)
-        url = m.group(0) if m else None
-        if not url:
-            print(f"  ! 找不到 {fname} 的下载地址")
+
+def local_name(slug: str, url: str) -> str:
+    """上游文件名 → 本仓约定名：request.bundle.js → <slug>-request.js"""
+    base = os.path.basename(urllib.parse.urlparse(url).path) or "script.js"
+    if base.endswith(".bundle.js"):
+        base = base[: -len(".bundle.js")] + ".js"
+    return f"{slug}-{base}"
+
+
+def rel_url(directory: str, filename: str) -> str:
+    return RAW + urllib.parse.quote(f"{directory}/{filename}")
+
+
+def build(spec: dict) -> tuple[dict, str]:
+    """返回 (要写入的文件 {相对路径: bytes}, 版本号)。"""
+    repo, d, slug = spec["repo"], spec["dir"], spec["slug"]
+    if spec.get("url"):
+        sg_url = spec["url"]
+        tag = "-"
+    else:
+        sg_url = f"https://github.com/{repo}/releases/latest/download/{spec['asset']}"
+        tag = release_tag(repo)
+
+    raw_sg = fetch(sg_url).decode("utf-8")
+    m = VERSION.search(raw_sg)
+    version = m.group(1) if m else (tag if tag != "-" else sha(raw_sg.encode())[:8])
+
+    files = {}
+    files[f"{d}/{spec['local_sg']}"] = raw_sg.encode()          # 稍后改写
+    src_name = spec.get("asset") or os.path.basename(urllib.parse.urlparse(sg_url).path)
+    files[f"{d}/上游/原版-{src_name}"] = raw_sg.encode()
+    originals = [(src_name, raw_sg.encode(), sg_url)]
+
+    localised = raw_sg
+
+    # 1) 脚本
+    for url in sorted(set(UA_SCRIPT.findall(raw_sg))):
+        if "NetWork-Module" in url:
             continue
-        try:
-            data = fetch(url, binary=True)
-        except Exception as e:  # noqa: BLE001
-            print(f"  ✗ 下载 {fname} 失败：{e}")
-            return False
-        blobs[fname] = data
-        print(f"  + {fname} {len(data)}B")
+        body = fetch(url)
+        name = local_name(slug, url)
+        originals.append((os.path.basename(urllib.parse.urlparse(url).path), body, url))
+        files[f"{d}/{name}"] = body
+        files[f"{d}/上游/原版-{os.path.basename(urllib.parse.urlparse(url).path)}"] = body
+        localised = localised.replace(url, rel_url(d, name))
 
-    # 重写 sgmodule：发布地址 → 本仓 raw
-    prefix = RAW + urllib.parse.quote(d) + "/"
-    localized = raw
-    for fname in blobs:
-        localized = re.sub(
-            r"https://github\.com/[^/]+/[^/]+/releases/download/[^/]+/" + re.escape(fname),
-            prefix + fname, localized)
+    # 2) 模块资产（data="...json"）
+    for url in sorted(set(UA_DATA.findall(raw_sg))):
+        if "NetWork-Module" in url:
+            continue
+        body = fetch(url)
+        name = os.path.basename(urllib.parse.urlparse(url).path) or "asset.json"
+        originals.append((name, body, url))
+        files[f"{d}/{name}"] = body
+        files[f"{d}/上游/原版-{name}"] = body
+        localised = localised.replace(url, rel_url(d, name))
 
-    # 类别必须落在 AGENTS §1.65 的四类之内
-    cat = spec.get("category")
-    if cat:
-        localized = re.sub(r"^#!\s*category\s*=.*$", f"#!category = {cat}", localized, count=1, flags=re.M)
+    # 3) 类别归一到四类
+    localised = CATEGORY.sub(f"#!category = {spec['category']}", localised, count=1)
+    files[f"{d}/{spec['local_sg']}"] = localised.encode()
 
-    if check_only:
-        print(f"  有更新（v{version}），未写入")
+    # 4) SOURCE.md
+    rows = "\n".join(
+        f"| `{n}` | `{sha(b)}` | {len(b)} |" for n, b, _ in originals)
+    src = f"""# 上游来源：{repo}
+
+- 类型：上游本地化
+- 上游模块：{sg_url}
+- 上游版本：{version}（tag `{tag}`）
+- 本地化方式：脚本与资产全部引入本仓，`script-path` / `data` 改指本仓 raw，逻辑未改
+- 脚本命名：`{slug}-<用途>.js`；上游原件保存在本目录，文件名加 `原版-` 前缀
+
+## 上游原件校验
+
+| 文件 | sha256 | 大小 |
+| --- | --- | --- |
+{rows}
+"""
+    files[f"{d}/上游/SOURCE.md"] = src.encode()
+
+    # 5) README
+    listing = "\n".join(
+        f"- `{os.path.basename(p)}`" for p in sorted(files) if p.startswith(f"{d}/") and "/上游/" not in p)
+    readme = f"""# {repo.split('/')[-1]} · {spec['note'].split('：')[0] if '：' in spec['note'] else spec['note']}
+
+## 说明
+
+{spec['note']}。
+
+上游把脚本挂在 `releases/download/<tag>/` 上，改版即 404，模块更新检查会失败。
+本仓把模块本体、脚本、资产全部收进来，安装入口固定指向本仓。
+
+## 文件
+
+{listing}
+- `上游/` —— 上游原件与 `SOURCE.md`（版本、sha256）
+
+## 安装
+
+- Surge：`{rel_url(d, spec['local_sg'])}`
+
+## 来源
+
+- 类型：上游本地化
+- 上游：`{repo}`
+- 同步：`tools/sync_upstream_modules.py` 每日比对上游，有更新就重新本地化
+
+## 维护记录
+
+- 自动生成，改动来自上游或 `tools/sync_upstream_modules.py`
+"""
+    files[f"{d}/README.md"] = readme.encode()
+    return files, version
+
+
+def apply(spec: dict, check: bool) -> bool:
+    d = spec["dir"]
+    print(f"[{spec['repo']}]")
+    files, version = build(spec)
+
+    changed, same = [], 0
+    for rel, body in files.items():
+        p = os.path.join(ROOT, rel)
+        if os.path.exists(p) and open(p, "rb").read() == body:
+            same += 1
+            continue
+        changed.append(rel)
+
+    # 清理不在清单里的旧文件（只动模块根目录与本模块 上游/ 的原件）
+    keep = {os.path.basename(x) for x in files}
+    for sub in (d, f"{d}/上游"):
+        full = os.path.join(ROOT, sub)
+        if not os.path.isdir(full):
+            continue
+        for fn in os.listdir(full):
+            fp = os.path.join(full, fn)
+            if not os.path.isfile(fp) or fn in keep:
+                continue
+            changed.append(os.path.join(sub, fn))
+
+    if not changed:
+        print(f"  已是 v{version}，{same} 个文件一致，无需改动")
+        return False
+
+    print(f"  v{version}：{len(changed)} 个文件待更新")
+    if check:
+        for c in sorted(changed):
+            print("   -", c)
         return True
 
-    os.makedirs(up_dir, exist_ok=True)
-    # 上游快照（模块本体）
-    if new_body != old:
-        open(snap, "w", encoding="utf-8").write(new_body)
-        changed_files.append(os.path.relpath(snap, ROOT))
-
-    # 本地脚本
-    for fname, data in blobs.items():
-        p = os.path.join(abs_dir, fname)
-        if not os.path.exists(p) or open(p, "rb").read() != data:
-            open(p, "wb").write(data)
-            changed_files.append(os.path.relpath(p, ROOT))
-
-    # 本地化后的模块本体
-    out_sg = os.path.join(abs_dir, sg_name)
-    if not os.path.exists(out_sg) or open(out_sg, encoding="utf-8").read() != localized:
-        open(out_sg, "w", encoding="utf-8").write(localized)
-        changed_files.append(os.path.relpath(out_sg, ROOT))
-
-    # SOURCE.md
-    lines = [
-        f"# 上游来源：{spec['title']}",
-        "",
-        f"- 类型：上游本地化",
-        f"- 上游模块：{spec['upstream']}",
-        f"- 上游版本：{version}",
-        f"- 上游日期：{date}",
-        f"- 本地化方式：脚本地址由 `releases/download/<tag>/` 改为本仓 raw，逻辑未改",
-        "",
-        "## 脚本校验",
-        "",
-        "| 文件 | sha256 | 大小 |",
-        "| --- | --- | --- |",
-    ]
-    for fname, data in sorted(blobs.items()):
-        lines.append(f"| `{fname}` | `{sha256(data)}` | {len(data)} |")
-    lines += [
-        "",
-        "对应上游快照见 `原版-*.sgmodule`；脚本不存副本，用上表 sha256 与上游比对。",
-        "",
-        "## 自动同步",
-        "",
-        "`tools/sync_upstream_modules.py` 每日跟随上游发布：模块本体变化时重下脚本、"
-        "重写地址并更新本文件。",
-    ]
-    src = os.path.join(up_dir, "SOURCE.md")
-    body = "\n".join(lines) + "\n"
-    if not os.path.exists(src) or open(src, encoding="utf-8").read() != body:
-        open(src, "w", encoding="utf-8").write(body)
-        changed_files.append(os.path.relpath(src, ROOT))
-
-    print(f"  写入 {len(changed_files)} 个文件（v{version}）")
-    return bool(changed_files)
+    for rel in sorted(changed):
+        p = os.path.join(ROOT, rel)
+        if rel in files:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "wb").write(files[rel])
+            print("   +", rel)
+        elif os.path.exists(p):
+            os.remove(p)
+            print("   -", rel)
+    return True
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("only", nargs="?")
-    ap.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-    specs = [s for s in MODULES if not args.only or args.only in s["dir"]]
-    if not specs:
-        print("没有匹配的模块", file=sys.stderr)
-        return 2
-    changed = 0
-    for s in specs:
-        if localize(s, args.check):
-            changed += 1
-    print(f"\n完成：{changed} 个模块有变化")
-    return 0
+    check = "--check" in sys.argv
+    only = None
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1]
+    total = 0
+    for spec in MODULES:
+        if only and spec["id"] != only:
+            continue
+        if apply(spec, check):
+            total += 1
+    print(f"\n完成：{total} 个模块有变化" + ("（--check，未写入）" if check else ""))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
