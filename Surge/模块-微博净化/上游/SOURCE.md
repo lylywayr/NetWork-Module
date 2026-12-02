@@ -1,21 +1,29 @@
-# 上游来源
+# 上游来源：Rabbit-Spec/Surge · Weibo (Moore)
 
-> 本目录 `原版-*` 为上游原件（字节未改），本仓文件在模块目录；下表记录 URL、本地文件名与 sha256。
+- 类型：二改（多上游）
+- 上游模块：https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/Weibo.sgmodule
+- 本地化方式：三个净化脚本引入本仓（`raw-*.js`），`script-path` 改指本仓 raw
 
+## 上游原件校验
 
 | 上游文件 | 本地文件 | sha256 | 大小 |
 | --- | --- | --- | --- |
 | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/Profile.js | `raw-Profile.js` | `b59b0c2845cc07bf53a14e97a207998d624fc1fd5aa55d7376ca6521381a2ffd` | 9506 B |
 | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/UserShow.js | `raw-UserShow.js` | `c22c63c443d82ef0cf7247368a3ea186f5385df0162162e3646cd466b88a055e` | 5366 B |
 | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/Weibo.js | `raw-Weibo.js` | `b6dcaf1c8ccf0e069d94c07b6bb360d310074df1139944216e6e0ed86b3af77d` | 25401 B |
-| https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/Profile.js | `raw-Profile.js` | `b59b0c2845cc07bf53a14e97a207998d624fc1fd5aa55d7376ca6521381a2ffd` | 9506 B |
-| https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/UserShow.js | `raw-UserShow.js` | `c22c63c443d82ef0cf7247368a3ea186f5385df0162162e3646cd466b88a055e` | 5366 B |
-| https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Module/Spec/Weibo/Moore/Weibo.js | `raw-Weibo.js` | `b6dcaf1c8ccf0e069d94c07b6bb360d310074df1139944216e6e0ed86b3af77d` | 25401 B |
-| https://hub.nange.cn/Mock/Blank/Blank_Dict.json | `Blank_Dict.json` | `44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a` | 2 B |
 
-## 模块本体
+## 已移除的上游引用（2026-12-03）
 
-| 快照文件 | 上游地址 | sha256 |
-| --- | --- | --- |
-| `原版-Weibo-Test.sgmodule` | （由本仓文件回滚 script-path 重建） | `f22925af50ad211ba54ba98d79d23a96ad3c308aae59a65fd52427822ffbe083` |
-| `原版-Weibo.sgmodule` | （由本仓文件回滚 script-path 重建） | `5892af5976d8b98aeac9bb8117725372edb26d29936e62dbdded2762181626ca` |
+上游模块里还有 5 条脚本和 4 条 Map Local 指向 `https://hub.nan.ge/...`。
+该域名现已 **NXDOMAIN**（`1.1.1.1` DoH 返回 rcode=3，`nan.ge` 本身仍在），
+脚本与图片都拉不到，规则等同于空转，已从本仓 sgmodule 中删除：
+
+- `Script/Weibo/Config.js`（cron 配置注入）
+- `Script/Weibo/Launch.js`（开屏）
+- `Script/Weibo/Message.js`（消息列表）
+- `Script/Weibo/Timeline.js`（时间线去广告）
+- `Script/Weibo/Wallet.js`（微博钱包）
+- `Mock/Weibo/*.gif|png`（4 张占位图）
+
+GitHub 上的镜像仓（如 `iuu666/Backup`）只有 Rabbit 那 3 个脚本，没有这 5 个。
+要恢复对应功能，需要找到还活着的镜像或改用其它实现。
