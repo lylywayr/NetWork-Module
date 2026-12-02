@@ -442,6 +442,66 @@ def check_module_categories():
                     f"({' / '.join(sorted(ALLOWED_CATEGORIES))})")
 
 
+# 派生规则集：由 Game.yml 一条流水线产出，不单独建流水线
+DERIVED_RULESETS = {"GameCN.list", "GameIntl.list", "GameCN.dset"}
+
+
+def managed_modules():
+    """读 sync_upstream_modules.py 的 MODULES，拿到「由同步器托管」的目录。"""
+    fp = os.path.join(ROOT, "tools", "sync_upstream_modules.py")
+    if not os.path.exists(fp):
+        return []
+    ns = {}
+    src = open(fp, encoding="utf-8").read()
+    m = re.search(r"^MODULES = \[(.*?)^\]", src, re.S | re.M)
+    if not m:
+        return []
+    return re.findall(r'"dir"\s*:\s*"([^"]+)"', src)
+
+
+def check_workflows():
+    """托管模块一条流水线；模块内不得残留外链脚本。"""
+    wf_dir = os.path.join(ROOT, ".github", "workflows")
+    if not os.path.isdir(wf_dir):
+        errors.append(".github/workflows 不存在")
+        return
+    have = {os.path.splitext(f)[0] for f in os.listdir(wf_dir) if f.endswith(".yml")}
+
+    for d in managed_modules():
+        name = os.path.basename(d)
+        if name not in have:
+            errors.append(f"托管模块 {name} 缺同名流水线 .github/workflows/{name}.yml")
+
+    rules = os.path.join(ROOT, "Surge", "Rules", "iOS")
+    if os.path.isdir(rules):
+        for f in sorted(os.listdir(rules)):
+            if not f.endswith((".list", ".dset")) or f in DERIVED_RULESETS:
+                continue
+            stem = os.path.splitext(f)[0]
+            if stem not in have:
+                errors.append(f"规则集 {f} 缺同名流水线 .github/workflows/{stem}.yml")
+
+
+def warn_external_scripts():
+    """模块里还有指向第三方的 script-path → 警告（未本地化）。"""
+    ext = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        for fn in os.listdir(full):
+            if not fn.endswith(".sgmodule"):
+                continue
+            text = open(os.path.join(full, fn), encoding="utf-8", errors="replace").read()
+            out = [u for u in set(ext.findall(text)) if "NetWork-Module" not in u]
+            if out:
+                warn(f"{d}/{fn}: 仍有 {len(out)} 个外链脚本，未本地化")
+                break
+
+
 STRICT = "--strict" in sys.argv
 SKIP_REFS = "--skip-refs" in sys.argv
 
@@ -457,6 +517,8 @@ def main():
     check_raw_refs()
     if not only:
         check_module_categories()
+        check_workflows()
+        warn_external_scripts()
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
