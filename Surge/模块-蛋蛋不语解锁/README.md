@@ -43,6 +43,7 @@ PostgREST 在带 `Accept: application/vnd.pgrst.object+json` 时返回单对象�
 
 ## 来源
 
+- 类型：二改
 - curtinp118/Scripthub `scripts/dandanvip`（v1.1.0，双接口 JS 实现）
 - BOBOLAOSHIV587/Rules `JS/DanDan_VIP`（Surge 模块，仅旧接口）
 - wukris1106/egern-dandanvip（Egern 版，纯 jq 思路，字段名参考）

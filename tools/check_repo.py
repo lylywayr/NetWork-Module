@@ -411,6 +411,37 @@ def check_rule_artifacts():
             errors.append("GameCN.list 为空：拆分判据可能失效")
 
 
+# 模块类别白名单（AGENTS §1.65）
+ALLOWED_CATEGORIES = {"广告拦截", "工具面板", "解锁增强", "签到任务"}
+CATEGORY_LINE = re.compile(r"^#!category=(.+)$", re.M)
+
+
+def check_module_categories():
+    """每个 .sgmodule 的 #!category 必须是四个允许值之一。"""
+    for dirpath, _, files in os.walk(os.path.join(ROOT, "Surge")):
+        for fn in files:
+            if not fn.endswith(".sgmodule"):
+                continue
+            rel_parts = os.path.relpath(dirpath, ROOT).split(os.sep)
+            if "上游" in rel_parts:
+                continue  # 上游快照保持原始内容，sha256 依赖它与上游一致
+            fp = os.path.join(dirpath, fn)
+            try:
+                head = open(fp, encoding="utf-8", errors="replace").read(4000)
+            except OSError:
+                continue
+            m = CATEGORY_LINE.search(head)
+            rel = os.path.relpath(fp, ROOT)
+            if not m:
+                errors.append(f"{rel}: 缺少 #!category")
+                continue
+            cat = m.group(1).strip()
+            if cat not in ALLOWED_CATEGORIES:
+                errors.append(
+                    f"{rel}: 类别「{cat}」不在允许范围 "
+                    f"({' / '.join(sorted(ALLOWED_CATEGORIES))})")
+
+
 STRICT = "--strict" in sys.argv
 SKIP_REFS = "--skip-refs" in sys.argv
 
@@ -425,6 +456,7 @@ def main():
         check_client(client, suffix)
     check_raw_refs()
     if not only:
+        check_module_categories()
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
