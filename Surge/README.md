@@ -60,7 +60,10 @@
 - `脚本-通用脚本合集`
 
 ## 模块目录
+- `模块-Biliverse-ADBlock`
 - `模块-Biliverse-Enhanced`
+- `模块-Biliverse-Global`
+- `模块-Biliverse-Redirect`
 - `模块-B站净化`
 - `模块-B站去广告`
 - `模块-B站每日任务`
@@ -73,6 +76,7 @@
 - `模块-LinuxDo屏蔽用户`
 - `模块-macOS翻译修复`
 - `模块-PingMe签到`
+- `模块-SubStore`
 - `模块-Talkatone分流`
 - `模块-Telegram跳转修复`
 - `模块-Telegram转Swiftgram`
@@ -98,6 +102,7 @@
 - `模块-波点音乐解锁`
 - `模块-流媒体AI解锁检测`
 - `模块-环回VPN`
+- `模块-百度贴吧签到`
 - `模块-百度首页净化`
 - `模块-网易严选签到`
 - `模块-自用去广告合集`

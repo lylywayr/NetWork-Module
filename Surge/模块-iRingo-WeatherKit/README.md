@@ -1,38 +1,29 @@
-# iRingo · WeatherKit
+# WeatherKit · 恢复中国大陆的 Apple 天气（WeatherKit）数据
 
 ## 说明
 
-恢复中国大陆的 Apple 天气（WeatherKit）数据源
+恢复中国大陆的 Apple 天气（WeatherKit）数据。
 
-模块本体与全部脚本都在本仓，`script-path` 指向本仓 raw，不依赖上游发布地址。
+上游把脚本挂在 `releases/download/<tag>/` 上，改版即 404，模块更新检查会失败。
+本仓把模块本体、脚本、资产全部收进来，安装入口固定指向本仓。
 
 ## 文件
 
-
 - `iRingo.WeatherKit.sgmodule`
-- `request.bundle.js`
-- `response.bundle.js`
-- `上游/原版-*.sgmodule` — 上游模块快照，`上游/SOURCE.md` 记录版本与脚本 sha256
+- `weatherkit-request.js`
+- `weatherkit-response.js`
+- `上游/` —— 上游原件与 `SOURCE.md`（版本、sha256）
 
 ## 安装
 
-```
-https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-iRingo-WeatherKit/iRingo.WeatherKit.sgmodule
-```
-
-## 为什么本地化
-
-- 本仓维护地址，不随上游改版本号失效
-- 上游仓库从 `VirgilClyne/iRingo` 迁到 `NSRingo/WeatherKit`，旧地址已 301/404
+- Surge：`https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-iRingo-WeatherKit/iRingo.WeatherKit.sgmodule`
 
 ## 来源
 
 - 类型：上游本地化
-- 上游：`NSRingo/WeatherKit`（模块本体与脚本均原样引入，仅把脚本地址改指本仓）
-- 上游快照与版本见 `上游/SOURCE.md`
+- 上游：`NSRingo/WeatherKit`
+- 同步：`tools/sync_upstream_modules.py` 每日比对上游，有更新就重新本地化
 
-## 同步
+## 维护记录
 
-`tools/sync_upstream_modules.py` 每天比对上游发布：模块本体或脚本变化时
-重新下载、重写地址并更新 `上游/`，由 CI 提交。
-
+- 自动生成，改动来自上游或 `tools/sync_upstream_modules.py`
