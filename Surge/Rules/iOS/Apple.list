@@ -1,9 +1,9 @@
 # NAME: Apple（geosite 优先 · 多源合并 · iOS 可用版）
-# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/apple | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Apple.list
-# CONTRIB: repo:previous=2077 | geosite:apple=257
-# SYNCED: 2026-11-28 10:29:18 +0000
+# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/apple | https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/apple.txt | https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Apple/Apple.list | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Apple.list
+# CONTRIB: repo:previous=1817 | geosite:apple=253 | rule:apple.txt=165 | rule:rule/Surge/Apple/Apple.list=43 | rule:Rules/Apple.list=29
+# SYNCED: 2026-12-02 14:35:59 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 1817
+# TOTAL: 1839
 
 DOMAIN,apple-relay.fastly-edge.com
 DOMAIN,apple.comscoreresearch.com
@@ -1822,3 +1822,25 @@ DOMAIN,itunes-apple.com.akadns.net @cn
 DOMAIN,itunes.apple.com @cn
 DOMAIN,itunesconnect.apple.com @cn
 DOMAIN,osxapps.itunes.g.aaplimg.com @cn
+DOMAIN-KEYWORD,apple-support.akadns.net
+DOMAIN-KEYWORD,apple.com.edgekey.net
+DOMAIN-KEYWORD,buy.itunes.apple.com
+DOMAIN-KEYWORD,smp-device
+USER-AGENT,*findmyiphone?
+USER-AGENT,*music?
+USER-AGENT,*weatherfoundation*
+USER-AGENT,*com.apple.maps?
+USER-AGENT,*com.apple.mobileme.fmip1
+USER-AGENT,fmdclient*
+USER-AGENT,fmfd*
+USER-AGENT,findmyfriends*
+USER-AGENT,findmyiphone*
+USER-AGENT,maps*
+USER-AGENT,wallet*
+USER-AGENT,com.apple.maps
+USER-AGENT,com.apple.appstored*
+USER-AGENT,fmflocatord*
+USER-AGENT,geod*
+USER-AGENT,locationd*
+USER-AGENT,passd*
+USER-AGENT,music*

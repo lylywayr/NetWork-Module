@@ -1,9 +1,9 @@
 # NAME: YouTube（geosite 优先 · 多源合并 · iOS 可用版）
-# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/youtube | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/YouTube.list
-# CONTRIB: repo:previous=189
-# SYNCED: 2026-11-28 10:29:23 +0000
+# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/youtube | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/YouTube.list | https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/YouTube/YouTube.list
+# CONTRIB: repo:previous=186 | rule:Rules/YouTube.list=14 | rule:rule/Surge/YouTube/YouTube.list=190
+# SYNCED: 2026-12-02 14:36:05 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 186
+# TOTAL: 192
 
 DOMAIN,youtubei.googleapis.com
 DOMAIN,yt3.googleusercontent.com
@@ -191,3 +191,9 @@ USER-AGENT,youtube*
 IP-CIDR,172.110.32.0/21
 IP-CIDR,216.73.80.0/20
 IP-CIDR6,2620:120:e000::/40
+DOMAIN-SUFFIX,youtube
+USER-AGENT,*youtubemusic*
+USER-AGENT,*com.google.ios.youtubemusic*
+USER-AGENT,youtubemusic*
+USER-AGENT,com.google.ios.youtube*
+USER-AGENT,com.google.ios.youtubemusic*

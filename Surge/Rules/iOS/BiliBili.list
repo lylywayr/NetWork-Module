@@ -1,9 +1,9 @@
 # NAME: BiliBili（geosite 优先 · 多源合并 · iOS 可用版）
-# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/bilibili | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/BiliBili.list
-# CONTRIB: repo:previous=125
-# SYNCED: 2026-11-28 10:29:30 +0000
+# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/bilibili | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/BiliBili.list | https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/BiliBili/BiliBili.list
+# CONTRIB: repo:previous=124 | rule:Rules/BiliBili.list=21 | rule:rule/Surge/BiliBili/BiliBili.list=127
+# SYNCED: 2026-12-02 14:36:14 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 124
+# TOTAL: 133
 
 DOMAIN,0gr4uqmtt8y41hcjsgrzdrc31.ourdvsss.com
 DOMAIN,0gr4uqmtt8y41hcjsgrzdrc3s.ourdvsss.com
@@ -129,3 +129,12 @@ IP-CIDR,120.92.108.182/32
 IP-CIDR,120.92.113.99/32
 IP-CIDR,120.92.153.217/32
 IP-CIDR,134.175.207.130/32
+DOMAIN,p-bstarstatic.akamaized.net
+DOMAIN,p.bstarstatic.com
+DOMAIN,upos-bstar-mirrorakam.akamaized.net
+DOMAIN,upos-bstar1-mirrorakam.akamaized.net
+IP-CIDR,203.107.1.0/24
+USER-AGENT,*bili*
+USER-AGENT,bilibili*
+USER-AGENT,bili*
+USER-AGENT,bili-inter*
