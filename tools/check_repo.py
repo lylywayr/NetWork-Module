@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import urllib.parse
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -288,6 +289,127 @@ def check_top_dirs():
         warn(f"{entry}/: 未登记的顶层目录（新客户端按 AGENTS §1.2 登记，并在根 README 表格加一行）")
 
 
+# ---------------- 规则清单检查 ----------------
+
+RULES_DIR = os.path.join(ROOT, "Surge", "Rules")
+BACKTICK_FILE = re.compile(r"`([A-Za-z0-9_.\-]+\.(?:list|dset))`")
+RAW_LOCAL = re.compile(
+    r"https://raw\.githubusercontent\.com/lylywayr/NetWork-Module/[^\s,\"']+")
+
+
+def _rule_files(d):
+    if not os.path.isdir(d):
+        return set()
+    return {f for f in os.listdir(d) if f.endswith((".list", ".dset"))}
+
+
+def check_rules_docs():
+    """README 里列出的清单必须与目录实际文件一一对应。"""
+    for d in (RULES_DIR, os.path.join(RULES_DIR, "iOS")):
+        if not os.path.isdir(d):
+            continue
+        readme = os.path.join(d, "README.md")
+        if not os.path.exists(readme):
+            errors.append(f"{os.path.relpath(d, ROOT)}/: 缺少 README.md")
+            continue
+        text = open(readme, encoding="utf-8", errors="replace").read()
+        # 维护记录里会提到已删文件名（历史沿革），不参与一致性比对
+        for marker in ("## 维护记录", "## 更新记录"):
+            idx = text.find(marker)
+            if idx > 0:
+                text = text[:idx]
+        # 只看表格行与列表项：正文里提到某个文件名是在解释历史，不是「列出清单」
+        documented = set()
+        for line in text.splitlines():
+            lst = line.lstrip()
+            if lst.startswith(("|", "-", "*")):
+                documented |= set(BACKTICK_FILE.findall(line))
+        actual = _rule_files(d)
+        rel = os.path.relpath(d, ROOT)
+        for f in sorted(actual - documented):
+            errors.append(f"{rel}/{f}: 文件存在但 README 未列出")
+        for f in sorted(documented - actual):
+            errors.append(f"{rel}/{f}: README 列出了但文件不存在")
+
+
+def check_rule_refs():
+    """Profile 与模块里引用的本仓 raw 地址必须可访问。"""
+    refs = {}
+    for base in ("Surge/Profiles", "Surge"):
+        for dirpath, _, files in os.walk(os.path.join(ROOT, base)):
+            for fn in files:
+                if not fn.endswith((".conf", ".sgmodule")):
+                    continue
+                fp = os.path.join(dirpath, fn)
+                try:
+                    text = open(fp, encoding="utf-8", errors="replace").read()
+                except OSError:
+                    continue
+                for url in RAW_LOCAL.findall(text):
+                    refs.setdefault(url.rstrip(","), os.path.relpath(fp, ROOT))
+    for url, src in sorted(refs.items()):
+        try:
+            req = urllib.request.Request(url, method="HEAD",
+                                         headers={"User-Agent": "check-repo/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                if r.status >= 400:
+                    errors.append(f"{src}: 引用返回 {r.status} -> {url}")
+        except Exception as e:  # noqa: BLE001
+            code = getattr(e, "code", None)
+            if code == 404:
+                errors.append(f"{src}: 引用 404（文件不存在）-> {url}")
+            else:
+                warn(f"{src}: 引用检查失败（{code or type(e).__name__}）-> {url}")
+    print(f"  refs: 检查 {len(refs)} 个本仓 raw 地址")
+
+
+def _read_rules(path):
+    out = []
+    for line in open(path, encoding="utf-8", errors="replace"):
+        s = line.strip()
+        if s and not s.startswith(("#", "//")):
+            out.append(s)
+    return out
+
+
+def check_rule_artifacts():
+    """生成产物格式与一致性。"""
+    ios = os.path.join(RULES_DIR, "iOS")
+
+    # ASN-CN.list：每行 IP-ASN,<数字>，无重复，数量够
+    asn = os.path.join(ios, "ASN-CN.list")
+    if os.path.exists(asn):
+        rows = _read_rules(asn)
+        bad = [r for r in rows if not re.fullmatch(r"IP-ASN,\d+", r)]
+        if bad:
+            errors.append(f"ASN-CN.list: {len(bad)} 行格式非法，例 {bad[0]}")
+        if len(rows) != len(set(rows)):
+            errors.append(f"ASN-CN.list: 存在重复行（{len(rows)} 行 / {len(set(rows))} 唯一）")
+        if len(rows) < 3000:
+            errors.append(f"ASN-CN.list: 仅 {len(rows)} 条，低于下限 3000")
+    else:
+        errors.append("ASN-CN.list: 缺失")
+
+    # GameCN.dset：.suffix 或裸域
+    dset = os.path.join(ios, "GameCN.dset")
+    if os.path.exists(dset):
+        rows = _read_rules(dset)
+        bad = [r for r in rows if not re.fullmatch(r"\.?[A-Za-z0-9_.\-]+", r)]
+        if bad:
+            errors.append(f"GameCN.dset: {len(bad)} 行格式非法，例 {bad[0]}")
+
+    # 游戏三件套条数守恒
+    game = os.path.join(ios, "Game.list")
+    cn = os.path.join(ios, "GameCN.list")
+    intl = os.path.join(ios, "GameIntl.list")
+    if all(os.path.exists(x) for x in (game, cn, intl)):
+        a, b, c = len(_read_rules(game)), len(_read_rules(cn)), len(_read_rules(intl))
+        if b + c != a:
+            errors.append(f"游戏拆分不守恒：Game {a} != CN {b} + Intl {c}")
+        if b == 0:
+            errors.append("GameCN.list 为空：拆分判据可能失效")
+
+
 STRICT = "--strict" in sys.argv
 
 
@@ -300,6 +422,10 @@ def main():
             continue
         check_client(client, suffix)
     check_raw_refs()
+    if not only:
+        check_rules_docs()
+        check_rule_artifacts()
+        check_rule_refs()
 
     if UNLOCALIZED:
         UNLOCALIZED.sort(key=lambda x: -x[1])
