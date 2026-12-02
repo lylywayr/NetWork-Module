@@ -1,0 +1,33 @@
+# NAME: DirectExtra（国内直连补充）
+# DESC: 未被任何主规则集 / GEOIP 覆盖、但必须走直连的域名
+# USAGE: RULE-SET,<本文件>,DIRECT,no-resolve
+#
+# 来源：原 profile 里手写的 8 条 DOMAIN-SUFFIX,DIRECT 收敛于此
+# 维护：新增域名请注明原因与日期
+
+# ---- 必须直连（解析到非 CN 的 IP，不写规则会被 FINAL 送去代理）----
+
+# 2026-12-01 | Cloudflare 172.67.x，GEOIP 判不出 CN
+DOMAIN-SUFFIX,lcsignx.com
+
+# 2026-12-01 | 腾讯 CodeBuddy，新加坡 43.168.x
+DOMAIN-SUFFIX,codebuddy.ai
+
+# 2026-12-01 | Cloudflare 172.67.x
+DOMAIN-SUFFIX,kelee.one
+
+# ---- 保险项（HTTPDNS 类，裸域无 A 记录；保留可让 SNI 命中直连）----
+
+# 2026-12-01 | 米家
+DOMAIN-SUFFIX,mijia.tech
+
+# 2026-12-01 | 宝宝树图床
+DOMAIN-SUFFIX,babytreeimg.com
+
+# 2026-12-01 | 字节文档 CDN
+DOMAIN-SUFFIX,bytednsdoc.com
+
+# ---- 省一次 DNS（解析已为 CN，GEOIP 也能判对）----
+
+# 2026-12-01 | 番茄小说（123.6.x，CN）
+DOMAIN-SUFFIX,fanqienovel.com
