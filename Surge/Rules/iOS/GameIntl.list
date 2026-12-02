@@ -1,23 +1,39 @@
-# NAME: Game Intl（按落地归属拆分）
-# SOURCE: Rabbit-Spec/Surge Rules/Game.list
-# SYNCED: 2026-11-27 22:25:30 +0800
-# NOTE: 解析落地在境外 → 游戏平台
-# TOTAL: 850
+# NAME: Game Intl（按解析落地拆分）
+# SOURCE: Surge/Rules/iOS/Game.list
+# NOTE: 解析落地在境外或无解析 → 游戏平台
+# TOTAL: 866
 
-DOMAIN,a.ppy.sh
+DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
-DOMAIN,alibaba.cdn.steampipe.steamcontent.com
-DOMAIN,assets.ppy.sh
-DOMAIN,avatargarenanow-a.akamaihd.net
+DOMAIN,f3b7q2p3.ssl.hwcdn.net
+DOMAIN,steambroadcast.akamaized.net
+DOMAIN,steamcdn-a.akamaihd.net
+DOMAIN,steamcommunity-a.akamaihd.net
+DOMAIN,steammobile.akamaized.net
+DOMAIN,steampipe-kr.akamaized.net
+DOMAIN,steampipe-partner.akamaized.net
+DOMAIN,steampipe.akamaized.net
+DOMAIN,steamstore-a.akamaihd.net
+DOMAIN,steamusercontent-a.akamaihd.net
+DOMAIN,steamuserimages-a.akamaihd.net
+DOMAIN,steamvideo-a.akamaihd.net
+DOMAIN,steamcloudsweden.blob.core.windows.net
+DOMAIN,steamugcquincy.blob.core.windows.net
+DOMAIN,alibaba.cdn.steampipe.steamcontent.com @cn
+DOMAIN,lv.queniujq.cn @cn
+DOMAIN,xz.pphimalayanrt.com @cn
 DOMAIN,blizzard.nefficient.co.kr
-DOMAIN,blizzcon-a.akamaihd.net
 DOMAIN,blzddist1-a.akamaihd.net
 DOMAIN,blzddistkr1-a.akamaihd.net
-DOMAIN,blzmedia-a.akamaihd.net
-DOMAIN,blznav.akamaized.net
 DOMAIN,bnetcmsus-a.akamaihd.net
 DOMAIN,bnetproduct-a.akamaihd.net
 DOMAIN,bnetshopus.akamaized.net
+DOMAIN,blizzcon-a.akamaihd.net
+DOMAIN,blzmedia-a.akamaihd.net
+DOMAIN,blznav.akamaized.net
+DOMAIN,a.ppy.sh
+DOMAIN,assets.ppy.sh
+DOMAIN,avatargarenanow-a.akamaihd.net
 DOMAIN,c.ppy.sh
 DOMAIN,cdngarenanow-a.akamaihd.net
 DOMAIN,cloudsync-prod.s3.amazonaws.com
@@ -30,10 +46,10 @@ DOMAIN,dlmobilegarena-a.akamaihd.net
 DOMAIN,doy2mn9upadnk.cloudfront.net
 DOMAIN,ea.tt.omtrdc.net
 DOMAIN,eaassets-a.akamaihd.net
-DOMAIN,f3b7q2p3.ssl.hwcdn.net
 DOMAIN,gamedownloads-rockstargames-com.akamaized.net
 DOMAIN,gog-cdn-lumen.secure2.footprint.net
 DOMAIN,gog-cdn.akamaized.net
+DOMAIN,gog.qtlglb.com
 DOMAIN,hb.imgix.net
 DOMAIN,lazer.ppy.sh
 DOMAIN,lolstatic-a.akamaihd.net
@@ -49,24 +65,8 @@ DOMAIN,pubg1.battleye.com
 DOMAIN,roblox-load-generator-configuration.s3.us-east-2.amazonaws.com
 DOMAIN,roblox-poc.global.ssl.fastly.net
 DOMAIN,robloxcorp.s.llnwi.net
-DOMAIN,rtm.tnt-ea.com
 DOMAIN,sentry.ppy.sh
 DOMAIN,spectator.ppy.sh
-DOMAIN,ssl-lvlt.cdn.ea.com
-DOMAIN,steambroadcast.akamaized.net
-DOMAIN,steamcdn-a.akamaihd.net
-DOMAIN,steamcloudsweden.blob.core.windows.net
-DOMAIN,steamcommunity-a.akamaihd.net
-DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
-DOMAIN,steammobile.akamaized.net
-DOMAIN,steampipe-kr.akamaized.net
-DOMAIN,steampipe-partner.akamaized.net
-DOMAIN,steampipe.akamaized.net
-DOMAIN,steamstore-a.akamaihd.net
-DOMAIN,steamugcquincy.blob.core.windows.net
-DOMAIN,steamusercontent-a.akamaihd.net
-DOMAIN,steamuserimages-a.akamaihd.net
-DOMAIN,steamvideo-a.akamaihd.net
 DOMAIN,supercell.helpshift.com
 DOMAIN,supercell.zendesk.com
 DOMAIN,ubisoft-orbit-savegames.s3.amazonaws.com
@@ -118,7 +118,6 @@ DOMAIN-SUFFIX,amiibo.com
 DOMAIN-SUFFIX,anthemgame.com
 DOMAIN-SUFFIX,anthemthegame.com
 DOMAIN-SUFFIX,apexlegends.com
-DOMAIN-SUFFIX,api-priconne-redive.cygames.jp
 DOMAIN-SUFFIX,arcraiders.com
 DOMAIN-SUFFIX,arma3.com
 DOMAIN-SUFFIX,armaplatform.com
@@ -155,7 +154,6 @@ DOMAIN-SUFFIX,blizzard.com
 DOMAIN-SUFFIX,blizzardgearstore.com
 DOMAIN-SUFFIX,blox.com
 DOMAIN-SUFFIX,bluearchive.jp
-DOMAIN-SUFFIX,bluearchive.nexon.com
 DOMAIN-SUFFIX,blz-contentstack.com
 DOMAIN-SUFFIX,bohemia.net
 DOMAIN-SUFFIX,boombeach.com
@@ -194,6 +192,8 @@ DOMAIN-SUFFIX,crashbandicoot.com
 DOMAIN-SUFFIX,crossout.net
 DOMAIN-SUFFIX,crsed.net
 DOMAIN-SUFFIX,crysis.jp
+DOMAIN-SUFFIX,csgo.com.cn
+DOMAIN-SUFFIX,csgo.wmsj.cn
 DOMAIN-SUFFIX,cubicmotion.com
 DOMAIN-SUFFIX,cubicodyssey.game
 DOMAIN-SUFFIX,curseforge.com
@@ -225,11 +225,15 @@ DOMAIN-SUFFIX,dodi-repacks.site
 DOMAIN-SUFFIX,donkeykongcountryreturns.com
 DOMAIN-SUFFIX,doom.com
 DOMAIN-SUFFIX,dota2.com
+DOMAIN-SUFFIX,dota2.com.cn
+DOMAIN-SUFFIX,dota2.wmsj.cn
 DOMAIN-SUFFIX,dragonage.com
 DOMAIN-SUFFIX,dragonagekeep.com
 DOMAIN-SUFFIX,dragonagemovie.com
 DOMAIN-SUFFIX,drmario-world.com
+DOMAIN-SUFFIX,dungeonkeeper.cn
 DOMAIN-SUFFIX,dungeonkeeper.com
+DOMAIN-SUFFIX,dungeonkeeper.com.cn
 DOMAIN-SUFFIX,ea-anz-press.com
 DOMAIN-SUFFIX,ea.com
 DOMAIN-SUFFIX,eaaccess.com
@@ -276,6 +280,7 @@ DOMAIN-SUFFIX,fabricmc.net
 DOMAIN-SUFFIX,faceit-cdn.net
 DOMAIN-SUFFIX,faceit.com
 DOMAIN-SUFFIX,fanatical.com
+DOMAIN-SUFFIX,fce.gg
 DOMAIN-SUFFIX,ficgs.com
 DOMAIN-SUFFIX,fifastreet.com
 DOMAIN-SUFFIX,fifastreet3.com
@@ -325,6 +330,7 @@ DOMAIN-SUFFIX,gog.com
 DOMAIN-SUFFIX,gogalaxy.com
 DOMAIN-SUFFIX,gooblox.com
 DOMAIN-SUFFIX,gpstatic.com
+DOMAIN-SUFFIX,gstore.val.manlaxy.com
 DOMAIN-SUFFIX,hackyourconsole.com
 DOMAIN-SUFFIX,hayday.com
 DOMAIN-SUFFIX,haydaygame.com
@@ -345,7 +351,6 @@ DOMAIN-SUFFIX,hutpromos.com
 DOMAIN-SUFFIX,hyprsense.com
 DOMAIN-SUFFIX,industrialtoys.com
 DOMAIN-SUFFIX,infinityward.com
-DOMAIN-SUFFIX,insights-collector.gog.com
 DOMAIN-SUFFIX,instituteofwar.org
 DOMAIN-SUFFIX,itch.io
 DOMAIN-SUFFIX,itch.zone
@@ -374,6 +379,7 @@ DOMAIN-SUFFIX,kyurem.com
 DOMAIN-SUFFIX,lcsmerch.com
 DOMAIN-SUFFIX,leaguehighschool.com
 DOMAIN-SUFFIX,leagueoflegends.ca
+DOMAIN-SUFFIX,leagueoflegends.cn
 DOMAIN-SUFFIX,leagueoflegends.co.kr
 DOMAIN-SUFFIX,leagueoflegends.com
 DOMAIN-SUFFIX,leagueoflegends.info
@@ -384,10 +390,11 @@ DOMAIN-SUFFIX,leagueoflegendsscripts.com
 DOMAIN-SUFFIX,leaguesharp.info
 DOMAIN-SUFFIX,leaguoflegends.com
 DOMAIN-SUFFIX,learnwithleague.com
+DOMAIN-SUFFIX,legendofzelda.cn
+DOMAIN-SUFFIX,legendofzelda.com.cn
 DOMAIN-SUFFIX,limbuscompany.global
 DOMAIN-SUFFIX,limbuscompanyapi.com
 DOMAIN-SUFFIX,limbuscompanycdn.org
-DOMAIN-SUFFIX,log-upload-os.hoyoverse.com
 DOMAIN-SUFFIX,lol-europe.com
 DOMAIN-SUFFIX,lolclub.org
 DOMAIN-SUFFIX,lolespor.com
@@ -400,6 +407,7 @@ DOMAIN-SUFFIX,lolusercontent.com
 DOMAIN-SUFFIX,lordofultima.com
 DOMAIN-SUFFIX,loverslab.com
 DOMAIN-SUFFIX,lowiro.com
+DOMAIN-SUFFIX,lpl.com.cn
 DOMAIN-SUFFIX,maddenchampionship.com
 DOMAIN-SUFFIX,maddenrewards.com
 DOMAIN-SUFFIX,maddenseason.info
@@ -408,6 +416,8 @@ DOMAIN-SUFFIX,maddenseason.org
 DOMAIN-SUFFIX,makearmanotwar.com
 DOMAIN-SUFFIX,marioandluigidreamteam.com
 DOMAIN-SUFFIX,mariobroswii.com
+DOMAIN-SUFFIX,mariokart.cn
+DOMAIN-SUFFIX,mariokart.com.cn
 DOMAIN-SUFFIX,mariokart7.com
 DOMAIN-SUFFIX,mariokart8.com
 DOMAIN-SUFFIX,mariosupersluggers.com
@@ -416,6 +426,7 @@ DOMAIN-SUFFIX,masseffectarchives.com
 DOMAIN-SUFFIX,masteroforion.com
 DOMAIN-SUFFIX,maxis.com
 DOMAIN-SUFFIX,miitomo.com
+DOMAIN-SUFFIX,miitomo.com.cn
 DOMAIN-SUFFIX,miiverse.com
 DOMAIN-SUFFIX,minecraft-services.net
 DOMAIN-SUFFIX,minecraft.net
@@ -440,6 +451,7 @@ DOMAIN-SUFFIX,mysimsracing.com
 DOMAIN-SUFFIX,mythicentertainment.com
 DOMAIN-SUFFIX,mythicentertainment.net
 DOMAIN-SUFFIX,mythicgames.com
+DOMAIN-SUFFIX,n0vadesktop.com
 DOMAIN-SUFFIX,namemc.com
 DOMAIN-SUFFIX,needforspeed.com
 DOMAIN-SUFFIX,needforspeedboost.com
@@ -467,12 +479,6 @@ DOMAIN-SUFFIX,nexongames.co.kr
 DOMAIN-SUFFIX,nexus-cdn.com
 DOMAIN-SUFFIX,nexusmods.com
 DOMAIN-SUFFIX,nfsworld.com
-DOMAIN-SUFFIX,nikke-de.com
-DOMAIN-SUFFIX,nikke-en.com
-DOMAIN-SUFFIX,nikke-fr.com
-DOMAIN-SUFFIX,nikke-jp.com
-DOMAIN-SUFFIX,nikke-kr.com
-DOMAIN-SUFFIX,nikke-sea.com
 DOMAIN-SUFFIX,nintendo-europe-sales.com
 DOMAIN-SUFFIX,nintendo-europe.com
 DOMAIN-SUFFIX,nintendo.at
@@ -502,17 +508,19 @@ DOMAIN-SUFFIX,nintendo.tw
 DOMAIN-SUFFIX,nintendo3ds.com
 DOMAIN-SUFFIX,nintendodsi.com
 DOMAIN-SUFFIX,nintendoeurope.com
+DOMAIN-SUFFIX,nintendolabo.cn
 DOMAIN-SUFFIX,nintendonetwork.net
 DOMAIN-SUFFIX,nintendonyc.com
 DOMAIN-SUFFIX,nintendostore.com
+DOMAIN-SUFFIX,nintendoswitch.cn
 DOMAIN-SUFFIX,nintendoswitch.com
+DOMAIN-SUFFIX,nintendoswitch.com.cn
 DOMAIN-SUFFIX,nintendoswitch.net
 DOMAIN-SUFFIX,nintendoswitchtogether.com
 DOMAIN-SUFFIX,nintendowii.com
 DOMAIN-SUFFIX,noxygames.com
 DOMAIN-SUFFIX,offworldindustries.com
 DOMAIN-SUFFIX,offworldindustries.net
-DOMAIN-SUFFIX,omotenashi.cygames.jp
 DOMAIN-SUFFIX,op.gg
 DOMAIN-SUFFIX,optifine.net
 DOMAIN-SUFFIX,origin.com
@@ -732,9 +740,12 @@ DOMAIN-SUFFIX,supercellid.com
 DOMAIN-SUFFIX,supercellstore.com
 DOMAIN-SUFFIX,supermario.com
 DOMAIN-SUFFIX,supermario3dworld.com
+DOMAIN-SUFFIX,supermariobros.com.cn
 DOMAIN-SUFFIX,supermariogalaxy.com
 DOMAIN-SUFFIX,supermariorun.com
 DOMAIN-SUFFIX,superpapermario.com
+DOMAIN-SUFFIX,supersmashbros.cn
+DOMAIN-SUFFIX,supersmashbros.com.cn
 DOMAIN-SUFFIX,supr.cl
 DOMAIN-SUFFIX,supremacy.com
 DOMAIN-SUFFIX,supremacy.net
@@ -831,6 +842,7 @@ DOMAIN-SUFFIX,xbox360.org
 DOMAIN-SUFFIX,xboxab.com
 DOMAIN-SUFFIX,xboxgamepass.com
 DOMAIN-SUFFIX,xboxgamestudios.com
+DOMAIN-SUFFIX,xboxlive.cn
 DOMAIN-SUFFIX,xboxlive.com
 DOMAIN-SUFFIX,xboxone.co
 DOMAIN-SUFFIX,xboxone.com
@@ -854,3 +866,6 @@ DOMAIN-SUFFIX,zenlesszonezero.com
 DOMAIN-SUFFIX,zynga.com
 DOMAIN-SUFFIX,zyngaplayersupport.com
 DOMAIN-SUFFIX,zyngapoker.com
+DOMAIN-SUFFIX,xn--mts47c3w9b1qr.cn
+DOMAIN-SUFFIX,xn--mts47c3w9b1qr.net
+DOMAIN-SUFFIX,msgamestudios.com
