@@ -1,9 +1,9 @@
 # NAME: Netflix（geosite 优先 · 多源合并 · iOS 可用版）
-# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/netflix | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Netflix.list
-# CONTRIB: repo:previous=1619
-# SYNCED: 2026-11-28 10:29:25 +0000
+# SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/netflix | https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/Netflix.list | https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Netflix/Netflix.list
+# CONTRIB: repo:previous=1619 | rule:Rules/Netflix.list=40 | rule:rule/Surge/Netflix/Netflix.list=1157
+# SYNCED: 2026-12-02 14:36:08 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 1619
+# TOTAL: 1629
 
 DOMAIN,netflix.com.edgesuite.net
 DOMAIN-SUFFIX,fast.com
@@ -1624,3 +1624,13 @@ IP-CIDR6,2a00:86c0:99::/48
 IP-CIDR6,2a00:86c0::/32
 IP-CIDR6,2a00:86c0:ff0a::/48
 IP-CIDR6,2a03:5640::/32
+DOMAIN,e13252.dscg.akamaiedge.net
+DOMAIN,h-netflix.online-metrix.net
+DOMAIN-SUFFIX,cookielaw.org
+DOMAIN-SUFFIX,onetrust.com
+IP-CIDR,108.137.114.64/26
+IP-CIDR,13.225.176.0/21
+IP-CIDR,13.227.228.0/24
+IP-CIDR,13.33.142.0/24
+IP-CIDR,13.35.23.0/24
+IP-CIDR,66.133.87.0/24
