@@ -31,6 +31,9 @@ jobs:
       - name: Split by landing region
         run: python3 tools/split_game_rules.py --game Surge/Rules/iOS/Game.list --out-dir Surge/Rules/iOS
 
+      - name: Build GameIntl mihomo rules
+        run: python3 tools/build_mihomo_rules.py GameIntl
+
       - name: Self-check
         run: python3 tools/check_repo.py --skip-refs
 
@@ -38,11 +41,11 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain "Surge/Rules/iOS/Game.list" "Surge/Rules/iOS/GameCN.list" "Surge/Rules/iOS/GameIntl.list" "Surge/Rules/iOS/GameCN.dset")" ]; then
+          if [ -z "$(git status --porcelain "Surge/Rules/iOS/Game.list" "Surge/Rules/mihomo/GameIntl.yaml" "Surge/Rules/iOS/GameCN.list" "Surge/Rules/iOS/GameIntl.list" "Surge/Rules/iOS/GameCN.dset")" ]; then
             echo "no change"
             exit 0
           fi
-          git add "Surge/Rules/iOS/Game.list" "Surge/Rules/iOS/GameCN.list" "Surge/Rules/iOS/GameIntl.list" "Surge/Rules/iOS/GameCN.dset"
+          git add "Surge/Rules/iOS/Game.list" "Surge/Rules/mihomo/GameIntl.yaml" "Surge/Rules/iOS/GameCN.list" "Surge/Rules/iOS/GameIntl.list" "Surge/Rules/iOS/GameCN.dset"
           git commit -m "规则 · Game: $(date -u +%Y-%m-%d)"
           for i in 1 2 3; do
             git pull --no-rebase --no-edit -q || true
