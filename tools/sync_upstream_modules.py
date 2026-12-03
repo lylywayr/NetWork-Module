@@ -405,6 +405,16 @@ def watch(spec: dict, check: bool) -> bool:
         return True
     os.makedirs(os.path.dirname(marker), exist_ok=True)
     open(marker, "w", encoding="utf-8").write(new)
+
+    src = os.path.join(ROOT, d, "上游", "SOURCE.md")
+    if not os.path.exists(src):
+        lines = [f"# 上游来源：{spec['repo'] or spec['id']}", "",
+                 f"- 类型：二改（{spec['note']}）",
+                 "- 只探测不覆盖：本仓结构已与上游分叉，自动覆盖会丢本地实现", "",
+                 "## 探测地址", ""]
+        lines += [f"- {u}" for u in spec["watch"]]
+        open(src, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+        print("  补 SOURCE.md")
     print("  已更新", os.path.relpath(marker, ROOT))
     return True
 
