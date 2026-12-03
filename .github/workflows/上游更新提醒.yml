@@ -1,0 +1,70 @@
+name: 上游更新提醒
+
+on:
+  schedule:
+    - cron: "30 20 * * *"   # 所有模块同步之后
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nm-commit
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # 在仓库 Secrets 里配这三项即可收到邮件；不配则只开 Issue
+      SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      MAIL_TO: ${{ secrets.MAIL_TO }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect upstream changes
+        id: scan
+        run: |
+          python3 tools/report_upstream_updates.py --github-out
+          python3 tools/report_upstream_updates.py > /tmp/upstream.md || true
+          cat /tmp/upstream.md
+
+      - name: Open or update issue
+        if: steps.scan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BODY=$(cat /tmp/upstream.md)
+          TITLE="上游更新：${{ steps.scan.outputs.summary }}"
+          EXIST=$(gh issue list --state open --search "上游更新 in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$EXIST" ]; then
+            gh issue comment "$EXIST" --body "$BODY"
+            echo "已追加到 issue #$EXIST"
+          else
+            gh issue create --title "$TITLE" --body "$BODY" --assignee "${{ github.repository_owner }}"
+            echo "已新建 issue"
+          fi
+
+      - name: Send mail (可选)
+        if: steps.scan.outputs.changed == 'true' && env.SMTP_USERNAME != ''
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.SMTP_SERVER }}
+          server_port: ${{ secrets.SMTP_PORT }}
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "NetWork-Module：${{ steps.scan.outputs.summary }} 上游有更新"
+          to: ${{ secrets.MAIL_TO }}
+          from: NetWork-Module Bot <${{ secrets.SMTP_USERNAME }}>
+          body: file:///tmp/upstream.md
