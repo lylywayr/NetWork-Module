@@ -430,8 +430,12 @@ def check_module_categories():
                 head = open(fp, encoding="utf-8", errors="replace").read(4000)
             except OSError:
                 continue
-            m = CATEGORY_LINE.search(head)
             rel = os.path.relpath(fp, ROOT)
+            first = next((l for l in head.splitlines() if l.strip()), "")
+            if not first.lstrip().startswith("#!name"):
+                # Surge 只认第一行的 #!name，前面有注释会退化成哈希名 + 未分类
+                errors.append(f"{rel}: 首行必须是 #!name（当前：{first[:40]}）")
+            m = CATEGORY_LINE.search(head)
             if not m:
                 errors.append(f"{rel}: 缺少 #!category")
                 continue
