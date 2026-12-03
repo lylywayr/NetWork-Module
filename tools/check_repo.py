@@ -211,7 +211,8 @@ def check_client(client, suffix):
                     elif hashlib.sha256(open(p2, "rb").read()).hexdigest() != sha:
                         err(f"{client}/{d}/上游/{snap}: 模块本体 sha256 与 SOURCE 不一致")
                 ups = os.listdir(up_dir)
-                if not any(x.startswith("原版-") for x in ups):
+                watch_only = "上游更新.md" in ups   # 只探测型：不存原件，靠 sha256 比对
+                if not watch_only and not any(x.startswith("原版-") for x in ups):
                     err(f"{client}/{d}/上游: 只有 SOURCE.md，没有上游原版文件")
                 # 上游可能是纯脚本仓库，不强求有模块本体；只要有 原版-* 快照即可
                 if not any(x.startswith("原版-") for x in ups):
