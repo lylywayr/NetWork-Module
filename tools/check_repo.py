@@ -226,7 +226,7 @@ def check_client(client, suffix):
                     if rf in ("SOURCE.md", "上游更新.md"):
                         continue   # 说明/探测记录，不是上游原件
                     if not rf.startswith("原版-"):
-                        warn(f"{client}/{d}/上游/{rf}: 快照文件未用 原版- 前缀")
+                        errors.append(f"{client}/{d}/上游/{rf}: 只允许 SOURCE.md / 上游更新.md / 原版-*")
         ext = set()
         for t in texts:
             body = "\n".join(
@@ -488,6 +488,26 @@ def check_workflows():
                 errors.append(f"规则集 {f} 缺同名流水线 .github/workflows/{stem}.yml")
 
 
+def check_module_layout():
+    """三级目录只允许 上游/ 一个子目录；自研模块不得带 上游/。"""
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        subs = [x for x in os.listdir(full) if os.path.isdir(os.path.join(full, x))]
+        extra = [x for x in subs if x != "上游"]
+        if extra:
+            errors.append(f"{d}: 三级目录下不允许自建子目录 {extra}")
+        readme = os.path.join(full, "README.md")
+        if os.path.exists(readme) and "上游" in subs:
+            text = read(readme)
+            if re.search(r"类型[：:]\s*自研", text):
+                errors.append(f"{d}: 类型为自研，但存在 上游/ 目录")
+
+
 def check_external_scripts():
     """模块里还有指向第三方的 script-path → 警告（未本地化）。"""
     ext = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
@@ -525,6 +545,7 @@ def main():
         check_module_categories()
         check_workflows()
         check_external_scripts()
+        check_module_layout()
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
