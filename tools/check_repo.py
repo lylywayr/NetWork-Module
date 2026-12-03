@@ -488,7 +488,7 @@ def check_workflows():
                 errors.append(f"规则集 {f} 缺同名流水线 .github/workflows/{stem}.yml")
 
 
-def warn_external_scripts():
+def check_external_scripts():
     """模块里还有指向第三方的 script-path → 警告（未本地化）。"""
     ext = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
     base = os.path.join(ROOT, "Surge")
@@ -504,7 +504,7 @@ def warn_external_scripts():
             text = open(os.path.join(full, fn), encoding="utf-8", errors="replace").read()
             out = [u for u in set(ext.findall(text)) if "NetWork-Module" not in u]
             if out:
-                warn(f"{d}/{fn}: 仍有 {len(out)} 个外链脚本，未本地化")
+                errors.append(f"{d}/{fn}: 仍有 {len(out)} 个外链脚本，未本地化")
                 break
 
 
@@ -524,7 +524,7 @@ def main():
     if not only:
         check_module_categories()
         check_workflows()
-        warn_external_scripts()
+        check_external_scripts()
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
