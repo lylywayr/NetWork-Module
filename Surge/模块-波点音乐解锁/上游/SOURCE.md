@@ -1,14 +1,22 @@
-# 上游来源
+# 上游来源：BodianMusic（波点音乐合集）
 
-> 本目录 `原版-*` 为上游原件（字节未改），本仓文件在模块目录；下表记录 URL、本地文件名与 sha256。
+- 类型：二改（按功能拆分）
+- 上游模块（**去广告 + 解锁会员的合集**）：
+  https://raw.githubusercontent.com/thNylHx/Tools/main/Surge/loonlab/BodianMusic.sgmodule
+  原版字节保存在 `原版-BodianMusic.sgmodule`（8415 B，sha256 `68d17e699327135f…`）
+- 上游脚本：`https://raw.githubusercontent.com/WeiGiegie/666/main/bdyy.js`
+  （本仓 `bdyy.js`，sha256 `9f1ed2a7f54bff17…`）
 
+## 本仓怎么拆的
 
-| 上游文件 | 本地文件 | sha256 | 大小 |
-| --- | --- | --- | --- |
-| https://raw.githubusercontent.com/WeiGiegie/666/main/bdyy.js | `bdyy.js` | `9f1ed2a7f54bff17436a4938e085ea3b6e81389a0247e6a25edd11adedc79a2a` | 176784 B |
+上游是一个合集，同时做去广告和解锁。本仓按功能拆成两个模块，便于单独开关：
 
-## 模块本体
+| 上游部分 | 本仓位置 |
+| --- | --- |
+| 会员状态 / 下载 / 付费专辑解锁 | `模块-波点音乐解锁`（`BodianMusic.sgmodule` + `bdyy.js`） |
+| 广告接口（advert / banner / popup / gdt） | `模块-自用去广告合集`（`bodian-clean.js`） |
 
-| 快照文件 | 上游地址 | sha256 |
-| --- | --- | --- |
-| `原版-BodianMusic.sgmodule` | （由本仓文件回滚 script-path 重建） | `b4ec2e84072a81caca9e1a7160b5705607fff711bbac60b8da4c6d54cc4f3358` |
+## 探测方式
+
+合集与脚本都不整份覆盖（拆分后结构已不同）。每日只比对 sha256，
+结果写入 `上游更新.md`，有变化时提示手工合并。

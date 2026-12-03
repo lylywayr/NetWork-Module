@@ -86,6 +86,47 @@ def hoist_name(text: str) -> str:
 
 MODULES += [
     {
+        "id": "yanxuan-checkin",
+        "dir": "Surge/模块-网易严选签到",
+        "slug": "yanxuan",
+        "repo": "xzxxn777/Surge",
+        "local_sg": "YanxuanCheckin.sgmodule",
+        "category": "签到任务",
+        "note": "网易严选每日签到（脚本重写，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/xzxxn777/Surge/main/Script/WYYX/WYYX.js",
+            "https://raw.githubusercontent.com/zjk2017/ArcadiaScriptPublic/main/BackUp/网易严选.js",
+        ],
+    },
+    {
+        "id": "pingme-checkin",
+        "dir": "Surge/模块-PingMe签到",
+        "slug": "pingme",
+        "repo": "fmz200/wool_scripts",
+        "local_sg": "PingMeCheckin.sgmodule",
+        "category": "签到任务",
+        "note": "PingMe 自动签到（模块自建，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/PingMe.js",
+            "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/PingMe/PingMeSignin.js",
+        ],
+    },
+
+    {
+        "id": "bodian-unlock",
+        "dir": "Surge/模块-波点音乐解锁",
+        "slug": "bodian",
+        "repo": "thNylHx/Tools",
+        "local_sg": "BodianMusic.sgmodule",
+        "category": "解锁增强",
+        "note": "波点音乐解锁（上游是去广告+解锁的合集，本仓已拆分，只探测）",
+        "watch": [
+            "https://raw.githubusercontent.com/thNylHx/Tools/main/Surge/loonlab/BodianMusic.sgmodule",
+            "https://raw.githubusercontent.com/WeiGiegie/666/main/bdyy.js",
+        ],
+    },
+
+    {
         "id": "heybox-checkin",
         "dir": "Surge/模块-小黑盒签到",
         "slug": "heybox",
