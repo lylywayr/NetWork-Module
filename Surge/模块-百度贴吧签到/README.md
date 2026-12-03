@@ -1,17 +1,16 @@
-# ios_rule_script · 百度贴吧每日自动签到
+# 百度贴吧每日自动签到
 
 ## 说明
 
 百度贴吧每日自动签到。
 
-上游把脚本挂在 `releases/download/<tag>/` 上，改版即 404，模块更新检查会失败。
-本仓把模块本体、脚本、资产全部收进来，安装入口固定指向本仓。
-
 ## 文件
 
 - `TiebaSignin.sgmodule`
 - `tieba-tieba_min.js`
-- `上游/` —— 上游原件与 `SOURCE.md`（版本、sha256）
+- `上游/` —— 上游原件与副本：
+- `原版-tieba_min.js`
+- `原版-tieba_signin.sgmodule`
 
 ## 安装
 
@@ -21,7 +20,16 @@
 
 - 类型：上游本地化
 - 上游：`blackmatrix7/ios_rule_script`
-- 同步：`tools/sync_upstream_modules.py` 每日比对上游，有更新就重新本地化
+- 上游模块（原链接）：https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/script/tieba/tieba_signin.sgmodule
+- 上游脚本：https://gist.githubusercontent.com/blackmatrix7/cebabe7a385fc6a9ad32e2f7a35851dc/raw/1363d8720c92267d0a97fcd8eb98673760891fc9/tieba_min.js
+- 上游版本：0039ea26（tag `-`）
+- 上游模块原件 sha256：`0039ea2611d48077ec4da1b98db21b7e763b6ce6878bb7820ef111b8a2f6f8bd`（1512 B）
+
+### 链接怎么走
+
+- 根目录 `TiebaSignin.sgmodule` 的 `script-path` → 根目录脚本（本仓地址）
+- `上游/原版-tieba_signin.sgmodule` 的 `script-path` → `上游/原版-<脚本>`（本仓地址，便于整份对照）
+- 每天的工作流按本节记录的原链接抓取、比对 sha256
 
 ## 维护记录
 

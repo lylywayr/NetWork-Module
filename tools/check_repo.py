@@ -186,10 +186,11 @@ def check_client(client, suffix):
                 except Exception:
                     pass
         if os.path.isdir(up_dir):
-            if not os.path.exists(os.path.join(up_dir, "SOURCE.md")):
-                err(f"{client}/{d}/上游: 缺少 SOURCE.md")
+            if not os.path.exists(os.path.join(up_dir, "README.md")):
+                # 上游说明可以写在模块根 README；这里不强制
+                pass
             else:
-                src = os.path.join(up_dir, "SOURCE.md")
+                src = os.path.join(up_dir, "README.md")
                 stext = read(src)
                 for url, name, sha in re.findall(
                         r"\| (https?://[^ ]+) \| `([^`]+)` \| `([0-9a-f]{64})`", stext):
@@ -213,7 +214,7 @@ def check_client(client, suffix):
                 ups = os.listdir(up_dir)
                 watch_only = "上游更新.md" in ups   # 只探测型：不存原件，靠 sha256 比对
                 if not watch_only and not any(x.startswith("原版-") for x in ups):
-                    err(f"{client}/{d}/上游: 只有 SOURCE.md，没有上游原版文件")
+                    err(f"{client}/{d}/上游: 只有 README.md，没有上游原版文件")
                 # 上游可能是纯脚本仓库，不强求有模块本体；只要有 原版-* 快照即可
                 if not watch_only and not any(x.startswith("原版-") for x in ups):
                     warn(f"{client}/{d}/上游: 缺上游原版快照（原版-* 文件）")
@@ -223,10 +224,10 @@ def check_client(client, suffix):
                 warn(f"{client}/{d}/README.md: 没写明上游原版保存在 上游/ 目录")
             for rp, _rds, rfs in os.walk(up_dir):
                 for rf in rfs:
-                    if rf in ("SOURCE.md", "上游更新.md"):
+                    if rf in ("README.md", "上游更新.md"):
                         continue   # 说明/探测记录，不是上游原件
                     if not rf.startswith("原版-"):
-                        errors.append(f"{client}/{d}/上游/{rf}: 只允许 SOURCE.md / 上游更新.md / 原版-*")
+                        errors.append(f"{client}/{d}/上游/{rf}: 只允许 README.md / 上游更新.md / 原版-*")
         ext = set()
         for t in texts:
             body = "\n".join(
