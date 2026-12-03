@@ -1,18 +1,18 @@
-# WeatherKit · 恢复中国大陆的 Apple 天气（WeatherKit）数据
+# 恢复中国大陆的 Apple 天气（WeatherKit）数据
 
 ## 说明
 
 恢复中国大陆的 Apple 天气（WeatherKit）数据。
-
-上游把脚本挂在 `releases/download/<tag>/` 上，改版即 404，模块更新检查会失败。
-本仓把模块本体、脚本、资产全部收进来，安装入口固定指向本仓。
 
 ## 文件
 
 - `iRingo.WeatherKit.sgmodule`
 - `weatherkit-request.js`
 - `weatherkit-response.js`
-- `上游/` —— 上游原件与 `SOURCE.md`（版本、sha256）
+- `上游/` —— 上游原件与副本：
+- `原版-iRingo.WeatherKit.sgmodule`
+- `原版-request.js`
+- `原版-response.js`
 
 ## 安装
 
@@ -22,7 +22,17 @@
 
 - 类型：上游本地化
 - 上游：`NSRingo/WeatherKit`
-- 同步：`tools/sync_upstream_modules.py` 每日比对上游，有更新就重新本地化
+- 上游模块（原链接）：https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.sgmodule
+- 上游脚本：https://github.com/NSRingo/WeatherKit/releases/download/v3.3.2/request.bundle.js
+- 上游脚本：https://github.com/NSRingo/WeatherKit/releases/download/v3.3.2/response.bundle.js
+- 上游版本：3.3.2（tag `?`）
+- 上游模块原件 sha256：`001df3e8c5a8a890d63bec76244fe312299e3b0ec47b02f7a812af1a694ba89e`（9010 B）
+
+### 链接怎么走
+
+- 根目录 `iRingo.WeatherKit.sgmodule` 的 `script-path` → 根目录脚本（本仓地址）
+- `上游/原版-iRingo.WeatherKit.sgmodule` 的 `script-path` → `上游/原版-<脚本>`（本仓地址，便于整份对照）
+- 每天的工作流按本节记录的原链接抓取、比对 sha256
 
 ## 维护记录
 

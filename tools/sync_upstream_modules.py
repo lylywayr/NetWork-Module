@@ -3,7 +3,7 @@
 
 约定（AGENTS.md §1.4 / §2.3）：
   模块根目录   <品牌><功能>.sgmodule、<功能>-<用途>.js
-  上游/        SOURCE.md、原版-<原件>（字节不改）
+  上游/        README.md、原版-<原件>（字节不改）
 
 用法：
   python3 tools/sync_upstream_modules.py            # 有变化就写入
@@ -263,90 +263,98 @@ def rel_url(directory: str, filename: str) -> str:
     return RAW + urllib.parse.quote(f"{directory}/{filename}")
 
 
-def build(spec: dict) -> tuple[dict, str]:
-    """返回 (要写入的文件 {相对路径: bytes}, 版本号)。"""
-    repo, d, slug = spec["repo"], spec["dir"], spec["slug"]
-    if spec.get("url"):
-        sg_url = spec["url"]
-        tag = "-"
-    else:
-        sg_url = f"https://github.com/{repo}/releases/latest/download/{spec['asset']}"
-        tag = release_tag(repo)
-
-    raw_sg = fetch(sg_url).decode("utf-8")
-    m = VERSION.search(raw_sg)
-    version = m.group(1) if m else (tag if tag != "-" else sha(raw_sg.encode())[:8])
-
-    files = {}
-    files[f"{d}/{spec['local_sg']}"] = raw_sg.encode()          # 稍后改写
-    src_name = spec.get("asset") or os.path.basename(urllib.parse.urlparse(sg_url).path)
-    files[f"{d}/上游/原版-{src_name}"] = raw_sg.encode()
-    originals = [(src_name, raw_sg.encode(), sg_url)]
-
-    localised = raw_sg
-
-    # 1) 脚本
-    for url in sorted(set(UA_SCRIPT.findall(raw_sg))):
-        if "NetWork-Module" in url:
+def read_origin_links(d: str) -> dict:
+    """从模块根目录 README.md 读原链接（含旧版写在 上游/README.md 的兼容）。"""
+    for fp in (os.path.join(ROOT, d, "README.md"),
+               os.path.join(ROOT, d, "上游", "README.md")):
+        if not os.path.exists(fp):
             continue
-        body = fetch(url)
-        name = local_name(slug, url)
-        originals.append((os.path.basename(urllib.parse.urlparse(url).path), body, url))
-        files[f"{d}/{name}"] = body
-        files[f"{d}/上游/原版-{os.path.basename(urllib.parse.urlparse(url).path)}"] = body
-        localised = localised.replace(url, rel_url(d, name))
+        text = open(fp, encoding="utf-8").read()
+        mod = re.search(r"上游模块[（(]?原链接[）)]?[：:]\s*(\S+)", text)
+        if not mod:
+            mod = re.search(r"^- *上游模块[：:]\s*(\S+)", text, re.M)
+        scripts = re.findall(r"上游脚本[：:]\s*(\S+)", text)
+        if mod or scripts:
+            return {"module": mod.group(1) if mod else None, "scripts": scripts}
+    return {}
 
-    # 2) 模块资产（data="...json"）
+
+def build(spec: dict) -> tuple[dict, str]:
+    """根目录放本仓模块/脚本，上游/ 放上游副本/原件。
+
+    - 根 <模块>：script-path → 根 <slug>-<脚本>.js
+    - 上游/原版-<模块>：script-path → 上游/原版-<脚本>.js
+    - 原链接与 sha256 写在根目录 README.md
+    """
+    repo, d, slug = spec["repo"], spec["dir"], spec["slug"]
+    origin = read_origin_links(d)
+
+    sg_url = origin.get("module") or spec.get("url") or \
+        f"https://github.com/{repo}/releases/latest/download/{spec['asset']}"
+    tag = release_tag(repo) if spec.get("asset") else "-"
+
+    raw_bytes = fetch(sg_url)
+    raw_sg = raw_bytes.decode("utf-8")
+    m = VERSION.search(raw_sg)
+    version = m.group(1) if m else (tag if tag != "-" else sha(raw_bytes)[:8])
+
+    files, script_rows = {}, []
+    src_name = spec.get("asset") or os.path.basename(urllib.parse.urlparse(sg_url).path)
+
+    # 脚本：优先 README 记录的原链接，其次上游模块里的 script-path
+    script_urls = [u for u in (origin.get("scripts") or []) if "NetWork-Module" not in u]
+    if not script_urls:
+        script_urls = [u for u in sorted(set(UA_SCRIPT.findall(raw_sg)))
+                       if "NetWork-Module" not in u]
+
+    root_text = raw_sg          # 根模块：脚本 → 根目录脚本
+    up_text = raw_sg            # 上游副本：脚本 → 上游/原版-脚本
+    for url in script_urls:
+        body = fetch(url)
+        base = os.path.basename(urllib.parse.urlparse(url).path) or "script.js"
+        if base.endswith(".bundle.js"):
+            base = base[: -len(".bundle.js")] + ".js"
+        name = f"{slug}-{base}"
+        files[f"{d}/{name}"] = body
+        files[f"{d}/上游/原版-{base}"] = body
+        script_rows.append((base, body, url))
+        root_text = root_text.replace(url, rel_url(d, name))
+        up_text = up_text.replace(url, rel_url(f"{d}/上游", f"原版-{base}"))
+
+    # 模块资产（data="...json"）
     for url in sorted(set(UA_DATA.findall(raw_sg))):
         if "NetWork-Module" in url:
             continue
         body = fetch(url)
-        name = os.path.basename(urllib.parse.urlparse(url).path) or "asset.json"
-        originals.append((name, body, url))
-        files[f"{d}/{name}"] = body
-        files[f"{d}/上游/原版-{name}"] = body
-        localised = localised.replace(url, rel_url(d, name))
+        base = os.path.basename(urllib.parse.urlparse(url).path) or "asset.json"
+        files[f"{d}/{base}"] = body
+        files[f"{d}/上游/原版-{base}"] = body
+        script_rows.append((base, body, url))
+        root_text = root_text.replace(url, rel_url(d, base))
+        up_text = up_text.replace(url, rel_url(f"{d}/上游", f"原版-{base}"))
 
-    # 3) 类别归一到四类
-    localised = hoist_name(localised)
-    localised = CATEGORY.sub(f"#!category = {spec['category']}", localised, count=1)
-    files[f"{d}/{spec['local_sg']}"] = localised.encode()
+    files[f"{d}/上游/原版-{src_name}"] = up_text.encode()
 
-    # 4) SOURCE.md
-    rows = "\n".join(
-        f"| `{n}` | `{sha(b)}` | {len(b)} |" for n, b, _ in originals)
-    src = f"""# 上游来源：{repo}
+    root_text = CATEGORY.sub(f"#!category = {spec['category']}", hoist_name(root_text), count=1)
+    files[f"{d}/{spec['local_sg']}"] = root_text.encode()
 
-- 类型：上游本地化
-- 上游模块：{sg_url}
-- 上游版本：{version}（tag `{tag}`）
-- 本地化方式：脚本与资产全部引入本仓，`script-path` / `data` 改指本仓 raw，逻辑未改
-- 脚本命名：`{slug}-<用途>.js`；上游原件保存在本目录，文件名加 `原版-` 前缀
-
-## 上游原件校验
-
-| 文件 | sha256 | 大小 |
-| --- | --- | --- |
-{rows}
-"""
-    files[f"{d}/上游/SOURCE.md"] = src.encode()
-
-    # 5) README
-    listing = "\n".join(
-        f"- `{os.path.basename(p)}`" for p in sorted(files) if p.startswith(f"{d}/") and "/上游/" not in p)
-    readme = f"""# {repo.split('/')[-1]} · {spec['note'].split('：')[0] if '：' in spec['note'] else spec['note']}
+    # 根 README：原链接 + 哈希 + 结构说明
+    srows = "\n".join(f"- 上游脚本：{u}" for _, _, u in script_rows) or "- 上游脚本：（无）"
+    listing = "\n".join(f"- `{os.path.basename(x)}`" for x in sorted(files)
+                        if x.startswith(f"{d}/") and "/上游/" not in x)
+    upling = "\n".join(f"- `{os.path.basename(x)}`" for x in sorted(files)
+                        if x.startswith(f"{d}/上游/"))
+    readme = f"""# {spec['note'].split('：')[0] if '：' in spec['note'] else spec['note']}
 
 ## 说明
 
 {spec['note']}。
 
-上游把脚本挂在 `releases/download/<tag>/` 上，改版即 404，模块更新检查会失败。
-本仓把模块本体、脚本、资产全部收进来，安装入口固定指向本仓。
-
 ## 文件
 
 {listing}
-- `上游/` —— 上游原件与 `SOURCE.md`（版本、sha256）
+- `上游/` —— 上游原件与副本：
+{upling}
 
 ## 安装
 
@@ -354,9 +362,18 @@ def build(spec: dict) -> tuple[dict, str]:
 
 ## 来源
 
-- 类型：上游本地化
+- 类型：{spec.get('type', '上游本地化')}
 - 上游：`{repo}`
-- 同步：`tools/sync_upstream_modules.py` 每日比对上游，有更新就重新本地化
+- 上游模块（原链接）：{sg_url}
+{srows}
+- 上游版本：{version}（tag `{tag}`）
+- 上游模块原件 sha256：`{sha(raw_bytes)}`（{len(raw_bytes)} B）
+
+### 链接怎么走
+
+- 根目录 `{spec['local_sg']}` 的 `script-path` → 根目录脚本（本仓地址）
+- `上游/原版-{src_name}` 的 `script-path` → `上游/原版-<脚本>`（本仓地址，便于整份对照）
+- 每天的工作流按本节记录的原链接抓取、比对 sha256
 
 ## 维护记录
 
@@ -414,7 +431,7 @@ def watch(spec: dict, check: bool) -> bool:
     os.makedirs(os.path.dirname(marker), exist_ok=True)
     open(marker, "w", encoding="utf-8").write(new)
 
-    src = os.path.join(ROOT, d, "上游", "SOURCE.md")
+    src = os.path.join(ROOT, d, "上游", "README.md")
     if not os.path.exists(src):
         lines = [f"# 上游来源：{spec['repo'] or spec['id']}", "",
                  f"- 类型：二改（{spec['note']}）",
@@ -422,7 +439,7 @@ def watch(spec: dict, check: bool) -> bool:
                  "## 探测地址", ""]
         lines += [f"- {u}" for u in spec["watch"]]
         open(src, "w", encoding="utf-8").write("\n".join(lines) + "\n")
-        print("  补 SOURCE.md")
+        print("  补 README.md")
     print("  已更新", os.path.relpath(marker, ROOT))
     return True
 
