@@ -44,12 +44,9 @@ PostgREST 在带 `Accept: application/vnd.pgrst.object+json` 时返回单对象�
 ## 来源
 
 - 类型：二改
-- curtinp118/Scripthub `scripts/dandanvip`（v1.1.0，双接口 JS 实现）
-- BOBOLAOSHIV587/Rules `JS/DanDan_VIP`（Surge 模块，仅旧接口）
-- wukris1106/egern-dandanvip（Egern 版，纯 jq 思路，字段名参考）
-
-本仓库相对上游的改动：把 JS 改写为内联 jq，去掉对外部脚本的依赖；两条接口合进一个模块；MITM 合并为单行 `%APPEND%`。
-
+- 上游：见下方原链接
+- 上游模块（原链接）：https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/DanDan_VIP.sgmodule（已 404，仅存快照）
+- 上游脚本：https://raw.githubusercontent.com/curtinp118/Scripthub/main/scripts/dandanvip/dandanvip_unlock.js
 ## 维护记录
 
 - 2026-11-30：新建，jq 已用数组/对象两种输入验证，Surge profile 校验 OK。

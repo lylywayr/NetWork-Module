@@ -14,12 +14,11 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 ```
 
 ## 来源
-- 类型：二改
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/QiMaoXiaoShuo/QiMaoXiaoShuo.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://raw.githubusercontent.com/I-am-R-E/QuantumultX/main/JavaScript/QiMaoXiaoShuo.js
-  - https://yfamilys.com
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
 

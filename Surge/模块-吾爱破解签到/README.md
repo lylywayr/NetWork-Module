@@ -22,11 +22,11 @@ cookie:true,hour:9,minute:0
 cookie：是否抓取 Cookie（抓到一次后设为 false，就不再进行抓取和 MITM 解密处理）；hour / minute：每日签到时间（默认 09:00，24 小时制）
 
 ## 来源
-- 类型：二改
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/Wuai_Checkin/Wuai_Checkin.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://raw.githubusercontent.com/Yuheng0101/X/main/Tasks/52pojie.js
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
 

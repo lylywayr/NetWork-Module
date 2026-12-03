@@ -22,11 +22,11 @@ cookie:true
 cookie：是否抓取签到 Cookie。抓到一次后可设为 false，脚本不再抓取、也不再弹通知
 
 ## 来源
-- 类型：二改
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/HuazhuCheckin/HuazhuCheckin.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://raw.githubusercontent.com/evilbutcher/QuantumultX/main/check_in/hzh/hzh.js
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（原模块在旧仓 lylywayr/Surge，已随迁出下线；脚本上游见下）
+- 上游脚本：https://raw.githubusercontent.com/evilbutcher/QuantumultX/main/check_in/hzh/hzh.js
 ## 维护记录
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
 

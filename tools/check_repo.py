@@ -509,6 +509,55 @@ def check_module_layout():
                 errors.append(f"{d}: 类型为自研，但存在 上游/ 目录")
 
 
+def check_link_layout():
+    """根模块 → 根脚本；上游副本 → 上游脚本；原链接记在根 README。"""
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        up = os.path.join(full, "上游")
+        sgs = [f for f in os.listdir(full) if f.endswith(".sgmodule")]
+        if not sgs:
+            errors.append(f"{d}: 没有 .sgmodule")
+            continue
+
+        # 根模块：脚本不能落在 上游/
+        for f in sgs:
+            text = open(os.path.join(full, f), encoding="utf-8", errors="replace").read()
+            for u in re.findall(r'script-path=(https?://\S+?)(?:,|$)', text):
+                if "/%E4%B8%8A%E6%B8%B8/" in u or "/上游/" in urllib.parse.unquote(u):
+                    errors.append(f"{d}/{f}: 根模块的 script-path 指向了 上游/")
+
+        if not os.path.isdir(up):
+            continue
+
+        # 上游副本：脚本必须落在 上游/
+        ups = [f for f in os.listdir(up) if f.startswith("原版-") and f.endswith(".sgmodule")]
+        if not [f for f in os.listdir(up) if f.startswith("原版-")]:
+            errors.append(f"{d}/上游: 没有任何 原版-* 原件")
+        for f in ups:
+            text = open(os.path.join(up, f), encoding="utf-8", errors="replace").read()
+            for u in re.findall(r'script-path=(https?://\S+?)(?:,|$)', text):
+                dec = urllib.parse.unquote(u)
+                if "/上游/" not in dec and d not in dec:
+                    errors.append(f"{d}/上游/{f}: script-path 应指向 上游/ 或本模块目录")
+                    break
+
+        # 根 README：必须记录原链接
+        rp = os.path.join(full, "README.md")
+        if not os.path.exists(rp):
+            errors.append(f"{d}: 缺少 README.md")
+            continue
+        rtext = open(rp, encoding="utf-8", errors="replace").read()
+        if "上游模块（原链接）" not in rtext:
+            errors.append(f"{d}/README.md: 未记录「上游模块（原链接）」")
+        if "上游脚本" not in rtext:
+            errors.append(f"{d}/README.md: 未记录上游脚本原链接")
+
+
 def check_external_scripts():
     """模块里还有指向第三方的 script-path → 警告（未本地化）。"""
     ext = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
@@ -547,6 +596,7 @@ def main():
         check_workflows()
         check_external_scripts()
         check_module_layout()
+        check_link_layout()
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
