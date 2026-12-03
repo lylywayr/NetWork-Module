@@ -375,6 +375,8 @@ def watch(spec: dict, check: bool) -> bool:
     prev = dict(re.findall(r"\| `([^`]+)` \| `([0-9a-f]{64})` \|", old))
 
     rows, changed = [], []
+    orig_dir = os.path.join(ROOT, d, "上游")
+    os.makedirs(orig_dir, exist_ok=True)
     for url in spec["watch"]:
         try:
             body = fetch(url)
@@ -383,6 +385,12 @@ def watch(spec: dict, check: bool) -> bool:
             continue
         h = sha(body)
         rows.append((url, h, len(body)))
+        # 上游原件也留一份，按 AGENTS §1.4 形态 B 存成 原版-*
+        base = os.path.basename(urllib.parse.urlparse(url).path) or "upstream.bin"
+        orig = os.path.join(orig_dir, "原版-" + base)
+        if not os.path.exists(orig) or sha(open(orig, "rb").read()) != h:
+            open(orig, "wb").write(body)
+            print("  存原件", os.path.relpath(orig, ROOT))
         if url in prev and prev[url] != h:
             changed.append(url)
 
