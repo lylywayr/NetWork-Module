@@ -4,7 +4,7 @@
 
 [Script]
 # > 京东比价
-京东比价 = type=http-response,requires-body=1,pattern=^https?://api\.m\.jd\.com/client\.action\?functionId=(wareBusiness|serverConfig|basicConfig),script-path=https://raw.githubusercontent.com/yichahucha/surge/master/jd_price_lite.js
+京东比价 = type=http-response,requires-body=1,pattern=^https?://api\.m\.jd\.com/client\.action\?functionId=(wareBusiness|serverConfig|basicConfig),script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E4%BA%AC%E4%B8%9C%E6%AF%94%E4%BB%B7/%E4%B8%8A%E6%B8%B8/%E5%8E%9F%E7%89%88-jd_price_lite.js
 
 [MITM]
 hostname = %APPEND% api.m.jd.com
