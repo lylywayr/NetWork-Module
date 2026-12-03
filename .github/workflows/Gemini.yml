@@ -28,6 +28,9 @@ jobs:
       - name: Build Gemini.list
         run: python3 tools/build_ios_rules.py Gemini
 
+      - name: Build Gemini mihomo rules
+        run: python3 tools/build_mihomo_rules.py Gemini
+
       - name: Self-check
         run: python3 tools/check_repo.py --skip-refs
 
@@ -35,11 +38,11 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain "Surge/Rules/iOS/Gemini.list")" ]; then
+          if [ -z "$(git status --porcelain "Surge/Rules/iOS/Gemini.list" "Surge/Rules/mihomo/Gemini.yaml")" ]; then
             echo "no change"
             exit 0
           fi
-          git add "Surge/Rules/iOS/Gemini.list"
+          git add "Surge/Rules/iOS/Gemini.list" "Surge/Rules/mihomo/Gemini.yaml"
           git commit -m "规则 · Gemini: $(date -u +%Y-%m-%d)"
           for i in 1 2 3; do
             git pull --no-rebase --no-edit -q || true
