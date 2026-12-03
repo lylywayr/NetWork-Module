@@ -221,8 +221,8 @@ def check_client(client, suffix):
                 warn(f"{client}/{d}/README.md: 没写明上游原版保存在 上游/ 目录")
             for rp, _rds, rfs in os.walk(up_dir):
                 for rf in rfs:
-                    if rf == "SOURCE.md":
-                        continue
+                    if rf in ("SOURCE.md", "上游更新.md"):
+                        continue   # 说明/探测记录，不是上游原件
                     if not rf.startswith("原版-"):
                         warn(f"{client}/{d}/上游/{rf}: 快照文件未用 原版- 前缀")
         ext = set()

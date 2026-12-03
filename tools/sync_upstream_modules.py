@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 import ssl
 import urllib.error
 import urllib.parse
@@ -84,6 +85,37 @@ def hoist_name(text: str) -> str:
     return "\n".join(head + rest) + "\n"
 
 MODULES += [
+    {
+        "id": "heybox-checkin",
+        "dir": "Surge/模块-小黑盒签到",
+        "slug": "heybox",
+        "repo": "zhiaon/Modules",
+        "url": "https://son.zhiaon.top/m/xiaoheihe-checkin.sgmodule",
+        "local_sg": "小黑盒签到.sgmodule",
+        "category": "签到任务",
+        "note": "小黑盒每日签到",
+    },
+    {
+        "id": "dandan-unlock",
+        "dir": "Surge/模块-蛋蛋不语解锁",
+        "slug": "dandan",
+        "repo": "curtinp118/Scripthub",
+        "local_sg": "蛋蛋不语解锁.sgmodule",
+        "category": "解锁增强",
+        "note": "蛋蛋不语 VIP 解锁（本仓为 jq 重写，只探测上游脚本）",
+        "watch": ["https://raw.githubusercontent.com/curtinp118/Scripthub/main/scripts/dandanvip/dandanvip_unlock.js"],
+    },
+    {
+        "id": "huazhu-checkin",
+        "dir": "Surge/模块-华住会签到",
+        "slug": "huazhu",
+        "repo": "evilbutcher/QuantumultX",
+        "local_sg": "HuazhuCheckin.sgmodule",
+        "category": "签到任务",
+        "note": "华住会每日签到（脚本来自 evilbutcher，只探测上游脚本）",
+        "watch": ["https://raw.githubusercontent.com/evilbutcher/QuantumultX/main/check_in/hzh/hzh.js"],
+    },
+
     {
         "id": "bilibili-daily",
         "dir": "Surge/模块-B站每日任务",
@@ -293,6 +325,49 @@ def build(spec: dict) -> tuple[dict, str]:
     return files, version
 
 
+def watch(spec: dict, check: bool) -> bool:
+    """只探测上游是否变化，不改动任何会生效的文件。"""
+    d = spec["dir"]
+    print(f"[{spec['repo'] or spec['id']}] （只探测）")
+    marker = os.path.join(ROOT, d, "上游", "上游更新.md")
+    old = open(marker, encoding="utf-8").read() if os.path.exists(marker) else ""
+    prev = dict(re.findall(r"\| `([^`]+)` \| `([0-9a-f]{64})` \|", old))
+
+    rows, changed = [], []
+    for url in spec["watch"]:
+        try:
+            body = fetch(url)
+        except Exception as exc:
+            rows.append((url, "抓取失败", str(exc)[:40]))
+            continue
+        h = sha(body)
+        rows.append((url, h, len(body)))
+        if url in prev and prev[url] != h:
+            changed.append(url)
+
+    lines = [f"# 上游探测：{spec['note']}", "",
+             f"- 检查时间：{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}",
+             f"- 方式：只比对 sha256，不改动本地文件（本模块为二改，自动覆盖会丢本地改动）", "",
+             "| 地址 | sha256 | 大小 |", "| --- | --- | --- |"]
+    lines += [f"| {u} | `{h}` | {sz} |" if len(h) == 64 else f"| {u} | {h} | {sz} |"
+              for u, h, sz in rows]
+    if changed:
+        lines += ["", "## 有更新", ""] + [f"- {u}" for u in changed]
+        print("  上游有变化：" + "、".join(os.path.basename(u) for u in changed))
+    else:
+        print("  上游无变化" if prev else "  首次记录基线")
+    new = "\n".join(lines) + "\n"
+    if new == old:
+        return False
+    if check:
+        print("  （--check，未写入）")
+        return True
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    open(marker, "w", encoding="utf-8").write(new)
+    print("  已更新", os.path.relpath(marker, ROOT))
+    return True
+
+
 def apply(spec: dict, check: bool) -> bool:
     d = spec["dir"]
     print(f"[{spec['repo']}]")
@@ -349,7 +424,8 @@ def main():
     for spec in MODULES:
         if only and spec["id"] != only:
             continue
-        if apply(spec, check):
+        fn = watch if spec.get("watch") else apply
+        if fn(spec, check):
             total += 1
     print(f"\n完成：{total} 个模块有变化" + ("（--check，未写入）" if check else ""))
 
