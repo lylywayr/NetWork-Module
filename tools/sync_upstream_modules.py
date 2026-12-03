@@ -55,8 +55,45 @@ UA_SCRIPT = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
 UA_DATA = re.compile(r'data="(https?://[^"]+)"')
 VERSION = re.compile(r"^#!\s*version\s*=\s*(\S+)\s*$", re.M)
 CATEGORY = re.compile(r"^#!\s*category\s*=.*$", re.M)
+NAME_LINE = re.compile(r"^#!\s*name\s*=", re.M)
+
+
+def hoist_name(text: str) -> str:
+    """Surge 只认第一行的 #!name，注释写在前面会退化成哈希名 + 未分类。"""
+    lines = text.splitlines()
+    if not lines:
+        return text
+    first = next((l for l in lines if l.strip()), "")
+    if first.lstrip().startswith("#!name"):
+        return text
+    idx = next((i for i, l in enumerate(lines) if l.lstrip().startswith("#!name")), None)
+    if idx is None:
+        return text
+    name = lines.pop(idx)
+    out = []
+    for l in lines:
+        if l.lstrip().startswith("#!"):
+            out.append(l)
+        else:
+            out.append(l)
+    # 头信息全部提前，其余保持原序
+    head = [l for l in out if l.lstrip().startswith("#!")]
+    rest = [l for l in out if not l.lstrip().startswith("#!")]
+    if name not in head:
+        head.insert(0, name)
+    return "\n".join(head + rest) + "\n"
 
 MODULES += [
+    {
+        "id": "bilibili-daily",
+        "dir": "Surge/模块-B站每日任务",
+        "slug": "bilibili",
+        "repo": "ClydeTime/BiliBili",
+        "url": "https://raw.githubusercontent.com/ClydeTime/BiliBili/main/modules/BiliBiliDailyBonus.sgmodule",
+        "local_sg": "BiliBiliDailyBonus.sgmodule",
+        "category": "签到任务",
+        "note": "哔哩哔哩每日等级任务与 Cookie 抓取",
+    },
     {
         "id": "biliverse-adblock",
         "dir": "Surge/模块-Biliverse-ADBlock",
@@ -111,17 +148,22 @@ MODULES += [
 
 
 def fetch(url: str, timeout=90) -> bytes:
+    """三次重试；仍失败则用跳过证书校验的通道（Surge MITM 会换证书）。"""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
+    last = None
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as exc:            # 含证书、EOF、超时
+            last = exc
+            time.sleep(2 * (i + 1))
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read()
-    except (ssl.SSLError, urllib.error.URLError) as exc:
-        # 走 Surge MITM 时上游站点会被换成自签链；拉内容只求字节，跳过校验
-        if not ("CERTIFICATE_VERIFY_FAILED" in str(exc) or "certificate" in str(exc).lower()):
-            raise
         ctx = ssl._create_unverified_context()
         with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
             return r.read()
+    except Exception:
+        raise last
 
 
 def sha(b: bytes) -> str:
@@ -193,6 +235,7 @@ def build(spec: dict) -> tuple[dict, str]:
         localised = localised.replace(url, rel_url(d, name))
 
     # 3) 类别归一到四类
+    localised = hoist_name(localised)
     localised = CATEGORY.sub(f"#!category = {spec['category']}", localised, count=1)
     files[f"{d}/{spec['local_sg']}"] = localised.encode()
 

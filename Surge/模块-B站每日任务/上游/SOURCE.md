@@ -1,14 +1,14 @@
-# 上游来源
+# 上游来源：ClydeTime/BiliBili
 
-> 本目录 `原版-*` 为上游原件（字节未改），本仓文件在模块目录；下表记录 URL、本地文件名与 sha256。
+- 类型：上游本地化
+- 上游模块：https://raw.githubusercontent.com/ClydeTime/BiliBili/main/modules/BiliBiliDailyBonus.sgmodule
+- 上游版本：bdf45a04（tag `-`）
+- 本地化方式：脚本与资产全部引入本仓，`script-path` / `data` 改指本仓 raw，逻辑未改
+- 脚本命名：`bilibili-<用途>.js`；上游原件保存在本目录，文件名加 `原版-` 前缀
 
+## 上游原件校验
 
-| 上游文件 | 本地文件 | sha256 | 大小 |
-| --- | --- | --- | --- |
-| https://raw.githubusercontent.com/ClydeTime/BiliBili/main/js/BiliBiliDailyBonus.js | `BiliBiliDailyBonus.js` | `9ed23dbd514ed58073961645aa79bffa5a0216691cc5b718355e8e04e14f90ab` | 52254 B |
-
-## 模块本体
-
-| 快照文件 | 上游地址 | sha256 |
+| 文件 | sha256 | 大小 |
 | --- | --- | --- |
-| `原版-raw-BiliBiliDailyBonus.sgmodule` | https://raw.githubusercontent.com/ClydeTime/BiliBili/main/modules/BiliBiliDailyBonus.sgmodule | `bdf45a0417ebc1dca53a3f71c9ae6735b5bd3b2959419de2cca6bc9660587e4a` |
+| `BiliBiliDailyBonus.sgmodule` | `bdf45a0417ebc1dca53a3f71c9ae6735b5bd3b2959419de2cca6bc9660587e4a` | 2251 |
+| `BiliBiliDailyBonus.js` | `9ed23dbd514ed58073961645aa79bffa5a0216691cc5b718355e8e04e14f90ab` | 52254 |
