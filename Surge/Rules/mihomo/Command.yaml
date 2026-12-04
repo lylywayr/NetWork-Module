@@ -1,0 +1,6 @@
+# NAME: Command（mihomo / Nikki）
+# SOURCE: lylywayr/NetWork-Module  Surge/Rules/Command.list
+payload:
+  - DOMAIN-SUFFIX,commandcode.ai
+  - DOMAIN-SUFFIX,commandcode.dev
+  - DOMAIN-SUFFIX,commandcode.com
