@@ -1,8 +1,8 @@
-﻿/**
+/**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.8.0
- * 更新日期：2026-11-30
+ * 版本：4.9.0
+ * 更新日期：2026-12-05
  *
  * 适用环境：Sub-Store 脚本操作（包括通过 Surge 模块运行的 Sub-Store）。
  *
@@ -56,6 +56,16 @@
  *   再挂本脚本并加 xy=1。有 AAAA 的节点会被盖上 _IPv6，即可正确标注。
  * - xysv=1：保留「域名解析」替换后的 IP，不还原 server（默认会还原成原域名，
  *   避免把 CDN 域名钉死成单个 IP；仅在你确实想要 IP 直连时才加此参数）。
+ * - v6=1：探测节点 IPv6 连通性，可连者在最终名称末尾追加「v6」标注。
+ *   地址来源（无需本脚本解析，DNS 解析交给 Sub-Store 原生「域名解析」操作）：
+ *     ① node._IPv6（前置「域名解析」操作、类型 IPv6 写入的 v6 地址）
+ *     ② server 本身是 IPv6 字面量
+ *   拿到地址后对 [v6地址]:节点端口 发起 http 探测：快速失败（收到 RST /
+ *   协议错误）说明 v6 路由可达，标记 v6；超时（v6t=5 秒可自定义）判为不支持。
+ *   没有 v6 地址（域名无 AAAA / 前置操作未解析）的节点不标记。
+ *   标注文本默认「v6」，可用 v6bz=文本 自定义；v6bz=0 表示不写进名称，
+ *   只写 node._v6 字段（供后续脚本或 xy 参数使用）。
+ *   配合用法：节点操作里先加一条「域名解析」（类型 IPv6），再挂本脚本加 v6=1。
  * - debug=1：预留调试参数，当前不输出日志。
  * =============================================================================
  */
@@ -89,6 +99,11 @@ const debug = parseBool(inArg.debug);
 // IP 协议版本标注（基于 Sub-Store 原生「域名解析」操作写入的 _IPv4 / _IPv6 字段）
 const xy = parseBool(inArg.xy);
 const xysv = parseBool(inArg.xysv);
+
+// IPv6 连通性探测（v6）：地址来自原生「域名解析」操作或 v6 字面量，脚本只探测
+const v6 = parseBool(inArg.v6);
+const V6TAG = inArg.v6bz === undefined ? "v6" : (String(inArg.v6bz) === "0" ? "" : String(inArg.v6bz));
+const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 5000;
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
 const FNAME = inArg.name === undefined ? "" : String(inArg.name);
@@ -1011,14 +1026,67 @@ function xyTagOf(node, originalName) {
 }
 
 // ==========================================================================
+// IPv6 连通性探测（v6）：地址来自原生「域名解析」(_IPv6) 或 v6 字面量 server
+// ==========================================================================
+
+// 对 [v6地址]:端口 发 HTTP 探测。
+// 快速失败（收到 RST / 协议层错误）= v6 路由可达 → true
+// 超时 = 不通 → false；请求成功（如 CF 边缘回 HTTP 错误页）也算可达
+async function v6Reachable(addr, port) {
+  const url = `http://[${addr}]:${port}/`;
+
+  try {
+    await $.http.get({ url, timeout: V6_TIMEOUT });
+    return true; // 端口上有 HTTP 响应，必然可达
+  } catch (err) {
+    const message = `${err && (err.error || err.message || err)}`;
+    // 超时类错误：iOS/Sub-Store 常见 "timeout"/"timed out"/"已超时"/-1001
+    if (/timeout|timed?\s*out|超时|-1001|network.*unreachable|网络/i.test(message)) {
+      return false;
+    }
+    // 其他错误（连接被拒、协议错误、证书错误等）都说明 TCP 握手已完成
+    return true;
+  }
+}
+
+async function v6MarkNodes(proxies) {
+  // 目标地址：原生「域名解析」(IPv6) 写入的 _IPv6，或 server 本身是 v6 字面量
+  const targets = [];
+
+  proxies.forEach((node) => {
+    const addr = node._IPv6
+      ? String(node._IPv6).replace(/^\[|\]$/g, "").split("%")[0]
+      : (xyIsV6Literal(node.server) ? String(node.server).trim() : null);
+
+    if (addr) {
+      targets.push({ node, addr, port: Number(node.port) || 443 });
+    } else {
+      node._v6 = false; // 无 v6 地址：域名无 AAAA / 前置操作未解析
+    }
+  });
+
+  const CONCURRENCY = 6;
+
+  for (let i = 0; i < targets.length; i += CONCURRENCY) {
+    const batch = targets.slice(i, i + CONCURRENCY);
+
+    await Promise.all(
+      batch.map(async ({ node, addr, port }) => {
+        node._v6 = await v6Reachable(addr, port);
+      })
+    );
+  }
+}
+
+// ==========================================================================
 // 主函数
 // ==========================================================================
 
-function operator(pro) {
+async function operator(pro) {
   let proxies = Array.isArray(pro) ? pro : [];
 
   // 「域名解析」操作会把 server 换成 IP 并记下 _domain；默认还原，避免钉死 CDN
-  if (xy && !xysv) {
+  if ((xy || v6) && !xysv) {
     proxies.forEach((node) => {
       if (node._domain && node._domain !== node.server) {
         node.server = node._domain;
@@ -1026,6 +1094,8 @@ function operator(pro) {
       }
     });
   }
+
+  if (v6) await v6MarkNodes(proxies);
 
   if (jdqcyg) {
     proxies = dedupeByServer(proxies);
@@ -1164,6 +1234,7 @@ function operator(pro) {
       jsjd ? extractUnlockTags(normalizedName) : "",
       extractSpeedTag(normalizedName),
       extractFixedTag(normalizedName),
+      node._v6 && V6TAG ? V6TAG : "",
       node._transit ? "中转" : ""
     ].filter((item) => item !== "");
 
@@ -1194,6 +1265,8 @@ function operator(pro) {
     delete node._normalizedName;
     delete node._region;
     delete node._transit;
+    // v6bz=0 时保留 _v6 字段供后续脚本使用；否则删掉避免多余字段
+    if (!(v6 && V6TAG === "")) delete node._v6;
   });
 
   return proxies;
