@@ -4,14 +4,14 @@
 用法：
     python3 tools/localize.py                 # 只出计划，不下载
     python3 tools/localize.py --probe         # 计划 + HEAD 探测（状态、大小）
-    python3 tools/localize.py --write         # 执行：下载、改名、改写 script-path、写 SOURCE.md
-    python3 tools/localize.py --check         # 对照 上游/SOURCE.md 校验本地文件 sha256
+    python3 tools/localize.py --write         # 执行：下载、改名、改写 script-path、写 README.md
+    python3 tools/localize.py --check         # 对照 上游/README.md 校验本地文件 sha256
 
 规则：
 - 只处理模块文件（.sgmodule/.plugin/.yaml/.stoverride/.conf/.qx.conf），不碰 README。
 - 跳过本仓 raw、script.hub 动态转换、图片。
 - 文件名默认沿用上游原名；同目录重名时加 `<host>-` 前缀。
-- 本地化后写 `上游/SOURCE.md`，记录 URL、本地文件、sha256、大小、抓取日期。
+- 本地化后写 `上游/README.md`，记录 URL、本地文件、sha256、大小、抓取日期。
 """
 import hashlib
 import json
@@ -213,7 +213,7 @@ def write(items):
                 local = RAW + urllib.parse.quote(f"{mdir}/{it['local_name']}", safe="/")
                 text = text.replace(it["url"], local)
             open(p, "w", encoding="utf-8").write(text)
-        src = os.path.join(up, "SOURCE.md")
+        src = os.path.join(up, "README.md")
         new = not os.path.exists(src)
         lines = []
         if new:
@@ -223,13 +223,13 @@ def write(items):
         if rows:
             with open(src, "a", encoding="utf-8") as fh:
                 fh.write("\n".join(lines) + "\n")
-            print(f"SRC  {mdir}/上游/SOURCE.md")
+            print(f"SRC  {mdir}/上游/README.md")
         rp = os.path.join(ROOT, mdir, "README.md")
         if os.path.exists(rp):
             rt = open(rp, encoding="utf-8").read()
             if "上游/" not in rt:
                 rt += ("\n## 上游本地化\n- 本模块引用的上游脚本已下载到本目录，`script-path` 指向本仓副本；"
-                       "清单与 sha256 见 `上游/SOURCE.md`。\n")
+                       "清单与 sha256 见 `上游/README.md`。\n")
                 open(rp, "w", encoding="utf-8").write(rt)
     if failures:
         with open(os.path.join(ROOT, "上游待办.md"), "a", encoding="utf-8") as fh:
@@ -242,7 +242,7 @@ def write(items):
 def check():
     bad = 0
     for mf in module_files():
-        up = os.path.join(os.path.dirname(mf), "上游", "SOURCE.md")
+        up = os.path.join(os.path.dirname(mf), "上游", "README.md")
         if not os.path.exists(up):
             continue
         text = open(up, encoding="utf-8").read()

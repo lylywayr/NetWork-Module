@@ -10,10 +10,11 @@
 - Surge：导入本目录的 `JD_Price-Lite.sgmodule`
 
 ## 来源
-- 类型：二改
-- 上游：`yichahucha/surge` → `jd_price_lite.js`
-- 本仓库未做逻辑改动，仅归档模块文件。
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-24：移除同目录的 kelee 版 `JD_Price.sgmodule`（该来源已停用），目录只保留 Lite。
 

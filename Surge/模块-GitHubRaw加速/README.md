@@ -48,10 +48,10 @@ CDN=GHP
 CDN=https://example.com/{url}
 
 ## 来源
-- 类型：自研
-- 迁出仓库：`lylywayr/egern` → `GitRawAutoCDN.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://example.com/{url
 
+- 类型：二改（早期参考上游，现自维护，无上游目录）
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `egern` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。

@@ -41,16 +41,12 @@
 
 ## 来源
 
-- 类型：二改
-- 上游仓库：`89996462/Quantumult-X`、`afengye/QX`
-- 上游文件：
-  - https://raw.githubusercontent.com/89996462/Quantumult-X/main/ycdz/jslynhapi.js（2024-06-08，水印相机 v1.3）
-  - https://raw.githubusercontent.com/89996462/Quantumult-X/main/ycdz/1yifanxinmei.js（2024-10-08，水印相机 v1.0.1）
-  - https://raw.githubusercontent.com/afengye/QX/main/syxj.js、`syxj2.js`、`syxj3.js`（2024-08）
-- 许可证：未声明（上游仅注明「仅供学习交流，禁止商业用途」）
-- 上游原版：上游脚本保存在本目录 `上游/`，字节未改，清单与 sha256 见 `上游/SOURCE.md`
-- 本仓库改动：上游用正则替换固定字段名（`vip":\d`、`vip_expire_time`），换版本就失效；本仓改为按容器语义递归改写，覆盖 `vip` / `is_vip` / `member` / `vip_end_time` 等多种字段名，并新增模板去锁、价格归零、广告容器清空与内嵌 JSON 字符串下钻。接口地址与 App 版本已从单一域名扩展到三个同源域名。
+- 上游原件保存在 `上游/`，文件名加 `原版-` 前缀
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 
 - 2026-11-27：新建。上游接口 `water-fv.jslynhapi.com` / `supercamera.yifanxinmei.com` / `watermarking.xitengtech.cn` 当日实测仍在响应（ThinkPHP，`sign` + `timestamp` + `random` 签名校验，未带签名返回 `{"code":412,"message":"未发现签名字符串"}`），因此响应侧改写仍然有效。

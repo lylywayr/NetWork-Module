@@ -30,9 +30,9 @@
 ## 来源
 
 - 类型：二改
-- 上游：https://github.com/WeiGiegie/666 （`bdyy.js`）
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/BodianMusic/BodianMusic.sgmodule`
-
+- 上游：见下方原链接
+- 上游模块（原链接）：https://raw.githubusercontent.com/thNylHx/Tools/main/Surge/loonlab/BodianMusic.sgmodule
+- 上游脚本：https://raw.githubusercontent.com/WeiGiegie/666/main/bdyy.js
 ## 维护记录
 
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理。

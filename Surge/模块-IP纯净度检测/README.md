@@ -15,8 +15,10 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 ```
 
 ## 来源
-- 类型：自研
-- 迁出仓库：`lylywayr/surge-modules` → `IPPurity.sgmodule`
 
+- 类型：二改（早期参考上游，现自维护，无上游目录）
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `surge-modules` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
