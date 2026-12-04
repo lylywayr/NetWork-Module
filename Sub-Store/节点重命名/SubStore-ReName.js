@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.9.0
+ * 版本：4.9.1
  * 更新日期：2026-12-05
  *
  * 适用环境：Sub-Store 脚本操作（包括通过 Surge 模块运行的 Sub-Store）。
@@ -48,24 +48,17 @@
  * - geo=1：节点名和 server 都判不出地区时，用 MMDB（GeoLite2）按 IP 兜底。
  *   仅当 Sub-Store 已配置 SUB_STORE_MMDB_COUNTRY_PATH 时生效，否则自动跳过。
  * - xy=1：在地区名后标注 IP 协议版本，形如「香港 V6 01」「香港 V4 01」。
- *   数据来自 Sub-Store 原生「域名解析」操作写入的字段，纯静态读取、不联网：
- *     ① node._IPv6 存在 → V6    ② node._IPv4 存在 → V4
- *     ③ server 是 IPv6 字面量 → V6   ④ 原名含 V6 / IPv6 → V6
- *     以上都不成立 → V4
- *   配合用法：在该订阅的节点操作里先加一条「域名解析」，类型选 IPv6，
- *   再挂本脚本并加 xy=1。有 AAAA 的节点会被盖上 _IPv6，即可正确标注。
+ *   开启后先做真实 IPv6 连通性探测，探测结果即标注依据（无需任何前置操作）：
+ *     ① 节点已有 _IPv6（前置「域名解析」操作写入）或 server 是 v6 字面量
+ *        → 直接用该地址探测
+ *     ② server 是域名 → 脚本内 DoH（阿里，v6doh= 可换）查 AAAA 后探测
+ *     ③ v4 字面量 → 不探测，判 V4
+ *   探测方式：对 [v6地址]:节点端口 发 http 请求——快速失败（收到 RST /
+ *   协议错误）= v6 可达 → 标 V6；超时（v6t=5 秒可自定义）= 不通 → 标 V4。
+ *   CF 优选域名靠此区分真假 v6（CF 边缘天然双栈，只看 DNS 必然全标）。
+ *   注意：探测走本机网络，设备无 v6 环境时所有节点都会判 V4。
  * - xysv=1：保留「域名解析」替换后的 IP，不还原 server（默认会还原成原域名，
  *   避免把 CDN 域名钉死成单个 IP；仅在你确实想要 IP 直连时才加此参数）。
- * - v6=1：探测节点 IPv6 连通性，可连者在最终名称末尾追加「v6」标注。
- *   地址来源（无需本脚本解析，DNS 解析交给 Sub-Store 原生「域名解析」操作）：
- *     ① node._IPv6（前置「域名解析」操作、类型 IPv6 写入的 v6 地址）
- *     ② server 本身是 IPv6 字面量
- *   拿到地址后对 [v6地址]:节点端口 发起 http 探测：快速失败（收到 RST /
- *   协议错误）说明 v6 路由可达，标记 v6；超时（v6t=5 秒可自定义）判为不支持。
- *   没有 v6 地址（域名无 AAAA / 前置操作未解析）的节点不标记。
- *   标注文本默认「v6」，可用 v6bz=文本 自定义；v6bz=0 表示不写进名称，
- *   只写 node._v6 字段（供后续脚本或 xy 参数使用）。
- *   配合用法：节点操作里先加一条「域名解析」（类型 IPv6），再挂本脚本加 v6=1。
  * - debug=1：预留调试参数，当前不输出日志。
  * =============================================================================
  */
@@ -100,9 +93,7 @@ const debug = parseBool(inArg.debug);
 const xy = parseBool(inArg.xy);
 const xysv = parseBool(inArg.xysv);
 
-// IPv6 连通性探测（v6）：地址来自原生「域名解析」操作或 v6 字面量，脚本只探测
-const v6 = parseBool(inArg.v6);
-const V6TAG = inArg.v6bz === undefined ? "v6" : (String(inArg.v6bz) === "0" ? "" : String(inArg.v6bz));
+// IPv6 连通性探测（xy=1 触发）：地址来源含 DoH 兜底，无需前置「域名解析」
 const V6_DOH = inArg.v6doh === undefined ? "https://dns.alidns.com/resolve" : String(inArg.v6doh);
 const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 5000;
 
@@ -1009,6 +1000,9 @@ function xyFromIpVersion(value) {
 }
 
 function xyTagOf(node, originalName) {
+  // 连通性探测结果优先（xy=1 时 v6MarkNodes 已写入）
+  if (node._v6 === true) return XY_TAG_V6;
+  if (node._v6 === false) return XY_TAG_V4;
   if (node._IPv6) return XY_TAG_V6;
   if (node._IPv4) return XY_TAG_V4;
   if (xyIsV6Literal(node.server)) return XY_TAG_V6;
@@ -1138,7 +1132,7 @@ async function operator(pro) {
   let proxies = Array.isArray(pro) ? pro : [];
 
   // 「域名解析」操作会把 server 换成 IP 并记下 _domain；默认还原，避免钉死 CDN
-  if ((xy || v6) && !xysv) {
+  if (xy && !xysv) {
     proxies.forEach((node) => {
       if (node._domain && node._domain !== node.server) {
         node.server = node._domain;
@@ -1147,7 +1141,7 @@ async function operator(pro) {
     });
   }
 
-  if (v6) await v6MarkNodes(proxies);
+  if (xy) await v6MarkNodes(proxies);
 
   if (jdqcyg) {
     proxies = dedupeByServer(proxies);
@@ -1286,7 +1280,6 @@ async function operator(pro) {
       jsjd ? extractUnlockTags(normalizedName) : "",
       extractSpeedTag(normalizedName),
       extractFixedTag(normalizedName),
-      node._v6 && V6TAG ? V6TAG : "",
       node._transit ? "中转" : ""
     ].filter((item) => item !== "");
 
@@ -1317,8 +1310,7 @@ async function operator(pro) {
     delete node._normalizedName;
     delete node._region;
     delete node._transit;
-    // v6bz=0 时保留 _v6 字段供后续脚本使用；否则删掉避免多余字段
-    if (!(v6 && V6TAG === "")) delete node._v6;
+    delete node._v6;
   });
 
   return proxies;
