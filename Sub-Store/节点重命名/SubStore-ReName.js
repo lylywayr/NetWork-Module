@@ -55,10 +55,10 @@
  *     ② server 是域名 → 脚本内 DoH（阿里，v6doh= 可换）查 AAAA 后探测
  *     ③ v4 字面量 → 不探测，判 V4
  *   探测方式：对 [v6地址]:节点端口 发 http 请求——快速失败（收到 RST /
- *   协议错误）= v6 可达 → 标 V6；超时（v6t=5 秒可自定义）= 不通 → 标 V4。
+ *   协议错误）= v6 可达 → 标 V6；超时（默认 3 秒，v6t= 秒可调）= 不通 → 标 V4。
  *   CF 优选域名靠此区分真假 v6（CF 边缘天然双栈，只看 DNS 必然全标）。
  *   注意：探测走本机网络，设备无 v6 环境时所有节点都会判 V4。
- *   并发数默认 20（v6x= 可调，如 v6x=40）；超时默认 5 秒（v6t= 秒）。
+ *   并发数默认 20（v6x= 可调，如 v6x=40）；超时默认 3 秒（v6t= 秒）。
  * - xysv=1：保留「域名解析」替换后的 IP，不还原 server（默认会还原成原域名，
  *   避免把 CDN 域名钉死成单个 IP；仅在你确实想要 IP 直连时才加此参数）。
  * - debug=1：预留调试参数，当前不输出日志。
@@ -97,7 +97,7 @@ const xysv = parseBool(inArg.xysv);
 
 // IPv6 连通性探测（xy=1 触发）：地址来源含 DoH 兜底，无需前置「域名解析」
 const V6_DOH = inArg.v6doh === undefined ? "https://dns.alidns.com/resolve" : String(inArg.v6doh);
-const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 5000;
+const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 3000;
 const V6_CONCURRENCY = Number(inArg.v6x) > 0 ? Number(inArg.v6x) : 20; // 并发数，默认 20
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
