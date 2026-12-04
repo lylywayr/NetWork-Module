@@ -1,0 +1,7 @@
+# NAME: Command（CommandCode 云端）
+# DESC: CommandCode / 其 API 上游，供「Command」策略组单独指定出口
+# UPDATED: 2026-12-04
+
+DOMAIN-SUFFIX,commandcode.ai
+DOMAIN-SUFFIX,commandcode.dev
+DOMAIN-SUFFIX,commandcode.com

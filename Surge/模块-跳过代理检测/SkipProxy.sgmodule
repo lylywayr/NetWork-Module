@@ -1,5 +1,5 @@
 #!name=Skip Proxy And Real-IP Lists
-#!category=网络分流
+#!category=工具面板
 #!desc=跳过部分应用的代理检测
 
 [Rule]

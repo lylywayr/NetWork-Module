@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""规则构建：以公开权威源（geosite / geoip）为主，聚合源为辅，合并在本仓库内完成。
+"""规则构建：以公开权威源（geosite）为主，聚合源为辅，合并在本仓库内完成。
 
 优先级
 1. v2fly/domain-list-community 的 geosite 分类（社区维护的权威域名库，每日更新）
 2. Loyalsoldier/v2ray-rules-dat、blackmatrix7、Rabbit-Spec 等聚合源（补 geosite 缺的 IP 段与冷门域名）
 3. 剔除 macOS 专有 PROCESS-NAME，做完全去重与后缀收敛
-4. geoip：v2fly/geoip + chnroutes2 合并出中国 IP 段
 
 用法：python3 tools/build_ios_rules.py [--check]
 """
@@ -26,32 +25,84 @@ SOURCES = {
     "AIGC":        [("geosite", "openai"), ("geosite", "anthropic"), ("geosite", "google-gemini"),
                     ("rule", RABBIT, "Master", "Rules/AIGC.list")],
     "Apple":       [("geosite", "apple"), ("rule", "Loyalsoldier/surge-rules", "release", "apple.txt"),
+                    ("rule", BM7, "master", "rule/Surge/Apple/Apple.list"),
                     ("rule", RABBIT, "Master", "Rules/Apple.list")],
-    "Telegram":    [("geosite", "telegram"), ("rule", "SukkaW/Surge", "master", "Source/non_ip/telegram.conf")],
-    "YouTube":     [("geosite", "youtube"), ("rule", RABBIT, "Master", "Rules/YouTube.list")],
-    "Netflix":     [("geosite", "netflix"), ("rule", RABBIT, "Master", "Rules/Netflix.list")],
-    "BiliBili":    [("geosite", "bilibili"), ("rule", RABBIT, "Master", "Rules/BiliBili.list")],
-    "TikTok":      [("geosite", "tiktok")],
+    "Telegram":    [("geosite", "telegram"), ("rule", "SukkaW/Surge", "master", "Source/non_ip/telegram.conf"),
+                    ("rule", BM7, "master", "rule/Surge/Telegram/Telegram.list")],
+    "YouTube":     [("geosite", "youtube"), ("rule", RABBIT, "Master", "Rules/YouTube.list"),
+                    ("rule", BM7, "master", "rule/Surge/YouTube/YouTube.list")],
+    "Netflix":     [("geosite", "netflix"), ("rule", RABBIT, "Master", "Rules/Netflix.list"),
+                    ("rule", BM7, "master", "rule/Surge/Netflix/Netflix.list")],
+    "BiliBili":    [("geosite", "bilibili"), ("rule", RABBIT, "Master", "Rules/BiliBili.list"),
+                    ("rule", BM7, "master", "rule/Surge/BiliBili/BiliBili.list")],
+    "TikTok":      [("geosite", "tiktok"), ("rule", RABBIT, "Master", "Rules/TikTok.list")],
     "Google":      [("geosite", "google"), ("rule", "Loyalsoldier/surge-rules", "release", "google.txt"),
                     ("rule", RABBIT, "Master", "Rules/Google.list")],
-    "Gemini":      [("geosite", "google-gemini")],
-    "GitHub":      [("geosite", "github")],
-    "Microsoft":   [("geosite", "microsoft"), ("rule", "Loyalsoldier/surge-rules", "release", "microsoft.txt")],
+    "Gemini":      [("geosite", "google-gemini"), ("rule", BM7, "master", "rule/Surge/Gemini/Gemini.list")],
+    "GitHub":      [("geosite", "github"), ("rule", BM7, "master", "rule/Surge/GitHub/GitHub.list")],
+    "Microsoft":   [("geosite", "microsoft"), ("rule", "Loyalsoldier/surge-rules", "release", "microsoft.txt"),
+                    ("rule", BM7, "master", "rule/Surge/Microsoft/Microsoft.list")],
     "Game":        [("geosite", "steam"), ("geosite", "epicgames"), ("geosite", "blizzard"),
                     ("geosite", "nintendo"), ("geosite", "playstation"), ("geosite", "riot"),
                     ("rule", RABBIT, "Master", "Rules/Game.list")],
-    "ChinaMedia":  [("geosite", "category-media-cn"), ("rule", RABBIT, "Master", "Rules/ChinaMedia.list")],
     "GlobalMedia": [("geosite", "disney"), ("geosite", "hbo"), ("geosite", "primevideo"),
+                    ("rule", BM7, "master", "rule/Surge/GlobalMedia/GlobalMedia.list"),
                     ("rule", RABBIT, "Master", "Rules/GlobalMedia.list")],
-    "Proxy":       [("geosite", "gfw"), ("rule", "Loyalsoldier/surge-rules", "release", "proxy.txt"),
-                    ("rule", "Loyalsoldier/surge-rules", "release", "gfw.txt"),
-                    ("rule", RABBIT, "Master", "Rules/Proxy.list")],
 }
 
-GEOIP_SOURCES = [
-    "https://raw.githubusercontent.com/v2fly/geoip/release/text/cn.txt",
-    "https://raw.githubusercontent.com/misakaio/chnroutes2/master/chnroutes.txt",
-]
+
+# 合并后必须命中的关键域名（任一即可），防空清单/错配上游静默写入
+KEY_DOMAINS = {
+    "AIGC":        ["openai.com", "anthropic.com", "claude.ai"],
+    "Apple":       ["apple.com", "icloud.com"],
+    "Telegram":    ["telegram.org", "t.me"],
+    "YouTube":     ["youtube.com", "googlevideo.com"],
+    "Netflix":     ["netflix.com", "nflxvideo.net"],
+    "BiliBili":    ["bilibili.com", "hdslb.com"],
+    "TikTok":      ["tiktok.com", "tiktokcdn.com"],
+    "Google":      ["google.com", "googleapis.com"],
+    "Gemini":      ["gemini", "google"],
+    "GitHub":      ["github.com", "githubusercontent.com"],
+    "Microsoft":   ["microsoft.com", "windows.com", "office.com"],
+    "Game":        ["steam", "epicgames", "blizzard", "nintendo", "playstation", "riot"],
+    "GlobalMedia": ["netflix.com", "disney", "hbo", "primevideo", "spotify.com"],
+}
+
+
+# 不该出现在该类清单里的域名（明显串类），用于「不属于」校验
+FORBIDDEN_DOMAINS = {
+    "Apple":       ["google.com", "microsoft.com", "telegram.org"],
+    "Google":      ["apple.com", "microsoft.com", "netflix.com"],
+    "Microsoft":   ["apple.com", "google.com"],
+    "Telegram":    ["google.com", "apple.com"],
+    "YouTube":     ["netflix.com", "spotify.com"],
+    "Netflix":     ["youtube.com", "spotify.com", "bilibili.com"],
+    "BiliBili":    ["youtube.com", "netflix.com", "tiktok.com"],
+    "TikTok":      ["youtube.com", "netflix.com", "bilibili.com"],
+    "GitHub":      ["apple.com", "netflix.com"],
+    "GlobalMedia": ["bilibili.com", "taobao.com"],
+    "AIGC":        ["taobao.com", "bilibili.com"],
+}
+
+
+def check_forbidden(name, rules):
+    """返回不该出现的域名列表；空表示通过。"""
+    want = FORBIDDEN_DOMAINS.get(name)
+    if not want:
+        return []
+    blob = "\n".join(str(r).lower() for r in rules)
+    return [w for w in want if ("suffix," + w) in blob or ("domain," + w) in blob]
+
+
+def check_anchors(name, rules):
+    """合并结果里至少要出现一个该类的关键域名，否则视为数据异常。"""
+    want = KEY_DOMAINS.get(name)
+    if not want:
+        return []
+    blob = "\n".join(str(r).lower() for r in rules)
+    hit = [w for w in want if w in blob]
+    return [] if hit else want
+
 
 DROP_TYPES = {"PROCESS-NAME"}
 MIN_RULES = 10
@@ -146,7 +197,8 @@ def dedupe(rules):
 
 def build_category(name, sources):
     merged, contrib = [], {}
-    # 仓内现有清单也作为最低优先级的源：上游全挂时也不会掉覆盖，只会往上加
+    # 公开权威源是必须的；仓内旧文件作为额外的低优先级源，上游临时抽风时不会掉覆盖。
+    # 上一条目被上游删除后会残留，因此合并后必须过「缺失 / 不属于」两道校验。
     existing = os.path.join(OUT_DIR, f"{name}.list")
     if os.path.exists(existing):
         prev = parse_surge(io.open(existing, encoding="utf-8").read())
@@ -183,6 +235,15 @@ def build_category(name, sources):
         merged.extend(rules)
     final = dedupe(merged)
     if len(final) < MIN_RULES:
+        print(f"    ! 合并后仅 {len(final)} 条，低于下限 {MIN_RULES}")
+        return None, contrib, False
+    miss = check_anchors(name, final)
+    if miss:
+        print(f"    ! 关键域名缺失 {miss}，拒绝写入")
+        return None, contrib, False
+    bad = check_forbidden(name, final)
+    if bad:
+        print(f"    ! 混入不属于该类的域名 {bad}，拒绝写入")
         return None, contrib, False
     # 有两个以上来源成功时，合并结果可信，不再拿旧文件比大小
     return final, contrib, len(contrib) >= 2
@@ -214,111 +275,27 @@ def write(name, final, contrib, urls, check_only, trust=False):
     return 1
 
 
-def build_geoip(check_only):
-    cidrs = []
-    for u in GEOIP_SOURCES:
-        text = fetch(u)
-        if not text:
-            continue
-        n = 0
-        for line in text.split("\n"):
-            s = line.strip()
-            if not s or s.startswith("#"):
-                continue
-            cidr = s.split(",")[0] if "," in s else s
-            if "/" in cidr and ":" not in cidr:
-                cidrs.append(cidr)
-                n += 1
-        print(f"    geoip {u.split('/')[3]}: {n} 条")
-    import ipaddress
-    nets = []
-    for c in set(cidrs):
-        try:
-            nets.append(ipaddress.ip_network(c, strict=False))
-        except ValueError:
-            pass
-    # 合并相邻网段、去掉被包含的网段：规则更少，覆盖不变
-    cidrs = [str(n) for n in ipaddress.collapse_addresses(nets)]
-    if len(cidrs) < 1000:
-        print("    ! 中国 IP 段不足，保留旧文件")
-        return 0
-    return write("ChinaCIDR", [("IP-CIDR", c) for c in cidrs],
-                 {"geoip": len(cidrs)}, GEOIP_SOURCES, check_only)
 
 
-
-
-CHINA_DOMAIN_SOURCES = [
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt",
-    "https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Rules/China.list",
-]
-
-
-def build_china_domains(check_only):
-    """国内直连域名集（DOMAIN-SET 格式，一行一个域名）。"""
-    doms = []
-    for u in CHINA_DOMAIN_SOURCES:
-        text = fetch(u)
-        if not text:
-            continue
-        n = 0
-        for line in text.split("\n"):
-            s0 = line.strip()
-            if not s0 or s0.startswith(("#", "//")):
-                continue
-            if s0.startswith("."):
-                d = s0[1:].lower()
-            else:
-                parts = [x.strip() for x in s0.split(",")]
-                if len(parts) >= 2 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX"):
-                    d = parts[1].lower()
-                elif "," not in s0:
-                    d = s0.lower()
-                else:
-                    continue
-            if d and "." in d:
-                doms.append(d); n += 1
-        print(f"    china-domains {u.split('/')[4]}: {n} 条")
-
-    uniq = sorted(set(doms))
-    keep = []
-    sset = set(uniq)
-    for d in uniq:
-        p2 = d.split(".")
-        if any(".".join(p2[i:]) in sset for i in range(1, len(p2))):
-            continue
-        keep.append(d)
-    if len(keep) < 50000:
-        print(f"    ! 国内域名仅 {len(keep)} 条，保留旧文件")
-        return 0
-    body = ["# NAME: ChinaDomains（国内直连域名集 · DOMAIN-SET 格式）",
-            "# SOURCES: " + " | ".join(CHINA_DOMAIN_SOURCES),
-            f"# SYNCED: {time.strftime('%Y-%m-%d %H:%M:%S %z')}",
-            f"# TOTAL: {len(keep)}", ""]
-    text = "\n".join(body + keep) + "\n"
-    path = os.path.join(OUT_DIR, "ChinaDomains.dset")
-    old = io.open(path, encoding="utf-8").read() if os.path.exists(path) else ""
-    if old.split("\n", 4)[4:] == text.split("\n", 4)[4:]:
-        print(f"无变化 ChinaDomains  {len(keep):6d} 条")
-        return 0
-    print(f"更新   ChinaDomains  {len(keep):6d} 条")
-    if not check_only:
-        io.open(path, "w", encoding="utf-8").write(text)
-    return 1
 
 
 def main():
     check_only = "--check" in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    only = args[0].upper() if args else None
+    if only and only not in SOURCES:
+        print(f"未知清单：{only}；可选：{', '.join(SOURCES)}", file=sys.stderr)
+        return 2
     os.makedirs(OUT_DIR, exist_ok=True)
     changed = 0
     for name, sources in SOURCES.items():
+        if only and name != only:
+            continue
         final, contrib, trust = build_category(name, sources)
         if final is None:
             print(f"    ! {name} 合并结果过少，保留旧文件")
             continue
         changed += write(name, final, contrib, [url_of(*s) for s in sources], check_only, trust)
-    changed += build_geoip(check_only)
-    changed += build_china_domains(check_only)
     print(f"\n变更 {changed} 个文件" + ("（--check，未写入）" if check_only else ""))
 
 

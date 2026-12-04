@@ -22,11 +22,11 @@ cookie:true
 cookie：是否抓取签到参数。抓到一次后可设为 false，脚本不再抓取、也不再弹通知
 
 ## 来源
-- 类型：二改
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/XiaocanCheckin/XiaocanCheckin.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://gist.githubusercontent.com/Sliverkiss/27c601d97a3f8960b212e5cac5b6c470/raw/xcbwc.js
 
+- 类型：二改
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
 

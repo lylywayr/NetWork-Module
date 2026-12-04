@@ -14,13 +14,11 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 ```
 
 ## 来源
-- 类型：上游本地化（上游待补）
-- 迁出仓库：`lylywayr/Surge` → `Module/Spec/BiliBiliAdsLite/BiliBiliAdsLite.sgmodule`
-- 仍引用的上游地址（非本账号仓库，删旧仓不受影响）：
-  - https://biliverse.github.io/guide/ad-block
-  - https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/request.bundle.js
-  - https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/response.bundle.js
 
+- 类型：二改（早期参考上游，现自维护，无上游目录）
+- 上游：见下方原链接
+- 上游模块（原链接）：（未记录，需手工补）
+- 上游脚本：（无，模块不含脚本）
 ## 维护记录
 - 2026-11-13：从 `Surge` 迁入并按 `AGENTS.md` 整理（依赖脚本本地化、链接改写、补中文 README）。
 

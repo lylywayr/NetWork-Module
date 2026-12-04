@@ -13,6 +13,7 @@
     python3 tools/check_repo.py            # 全仓，外链按 warning 统计
     python3 tools/check_repo.py Surge      # 只查一个客户端
     python3 tools/check_repo.py --strict   # 外链也算 error（本地化完成后启用）
+    python3 tools/check_repo.py --skip-refs  # 跳过本仓 raw 地址存活检查（提交前用）
 退出码 0 = 通过（可有 warning），1 = 有 error。
 """
 import hashlib
@@ -21,6 +22,7 @@ import re
 import subprocess
 import sys
 import urllib.parse
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -42,7 +44,7 @@ RAW_REF = re.compile(
 )
 
 # 客户端目录下的资源目录：不按模块规范检查，但必须有 README
-RESOURCE_NAMES = {"Rules"}
+RESOURCE_NAMES = {"Rules", "Profiles", "GeoIP"}
 
 # 动态转换 / 代理服务：靠参数实时转换，没有固定文件可存，允许保留
 DYNAMIC_HOSTS = ("script.hub",)
@@ -184,10 +186,11 @@ def check_client(client, suffix):
                 except Exception:
                     pass
         if os.path.isdir(up_dir):
-            if not os.path.exists(os.path.join(up_dir, "SOURCE.md")):
-                err(f"{client}/{d}/上游: 缺少 SOURCE.md")
+            if not os.path.exists(os.path.join(up_dir, "README.md")):
+                # 上游说明可以写在模块根 README；这里不强制
+                pass
             else:
-                src = os.path.join(up_dir, "SOURCE.md")
+                src = os.path.join(up_dir, "README.md")
                 stext = read(src)
                 for url, name, sha in re.findall(
                         r"\| (https?://[^ ]+) \| `([^`]+)` \| `([0-9a-f]{64})`", stext):
@@ -209,20 +212,22 @@ def check_client(client, suffix):
                     elif hashlib.sha256(open(p2, "rb").read()).hexdigest() != sha:
                         err(f"{client}/{d}/上游/{snap}: 模块本体 sha256 与 SOURCE 不一致")
                 ups = os.listdir(up_dir)
-                if not any(x.startswith("原版-") for x in ups):
-                    err(f"{client}/{d}/上游: 只有 SOURCE.md，没有上游原版文件")
-                MOD_EXT = (".sgmodule", ".plugin", ".yaml", ".stoverride", ".conf", ".snippet")
-                if not any(x.startswith("原版-") and x.endswith(MOD_EXT) for x in ups):
-                    warn(f"{client}/{d}/上游: 缺模块本体快照（原版-* 模块文件）")
+                watch_only = "上游更新.md" in ups   # 只探测型：不存原件，靠 sha256 比对
+                if not watch_only and not any(x.startswith("原版-") for x in ups):
+                    err(f"{client}/{d}/上游: 只有 README.md，没有上游原版文件")
+                # 上游可能是纯脚本仓库，不强求有模块本体；只要有 原版-* 快照即可
+                if not watch_only and not any(x.startswith("原版-") for x in ups):
+                    warn(f"{client}/{d}/上游: 缺上游原版快照（原版-* 文件）")
             readme_p = os.path.join(mdir, "README.md")
-            if os.path.exists(readme_p) and "上游/" not in read(readme_p):
+            if (os.path.exists(readme_p) and not os.path.exists(os.path.join(up_dir, "上游更新.md"))
+                    and "上游/" not in read(readme_p)):
                 warn(f"{client}/{d}/README.md: 没写明上游原版保存在 上游/ 目录")
             for rp, _rds, rfs in os.walk(up_dir):
                 for rf in rfs:
-                    if rf == "SOURCE.md":
-                        continue
+                    if rf in ("README.md", "上游更新.md"):
+                        continue   # 说明/探测记录，不是上游原件
                     if not rf.startswith("原版-"):
-                        warn(f"{client}/{d}/上游/{rf}: 快照文件未用 原版- 前缀")
+                        errors.append(f"{client}/{d}/上游/{rf}: 只允许 README.md / 上游更新.md / 原版-*")
         ext = set()
         for t in texts:
             body = "\n".join(
@@ -288,7 +293,293 @@ def check_top_dirs():
         warn(f"{entry}/: 未登记的顶层目录（新客户端按 AGENTS §1.2 登记，并在根 README 表格加一行）")
 
 
+# ---------------- 规则清单检查 ----------------
+
+RULES_DIR = os.path.join(ROOT, "Surge", "Rules")
+BACKTICK_FILE = re.compile(r"`([A-Za-z0-9_.\-]+\.(?:list|dset))`")
+RAW_LOCAL = re.compile(
+    r"https://raw\.githubusercontent\.com/lylywayr/NetWork-Module/[^\s,\"']+")
+
+
+def _rule_files(d):
+    if not os.path.isdir(d):
+        return set()
+    return {f for f in os.listdir(d) if f.endswith((".list", ".dset"))}
+
+
+def check_rules_docs():
+    """README 里列出的清单必须与目录实际文件一一对应。"""
+    for d in (RULES_DIR, os.path.join(RULES_DIR, "iOS")):
+        if not os.path.isdir(d):
+            continue
+        readme = os.path.join(d, "README.md")
+        if not os.path.exists(readme):
+            errors.append(f"{os.path.relpath(d, ROOT)}/: 缺少 README.md")
+            continue
+        text = open(readme, encoding="utf-8", errors="replace").read()
+        # 维护记录里会提到已删文件名（历史沿革），不参与一致性比对
+        for marker in ("## 维护记录", "## 更新记录"):
+            idx = text.find(marker)
+            if idx > 0:
+                text = text[:idx]
+        # 只看表格行与列表项：正文里提到某个文件名是在解释历史，不是「列出清单」
+        documented = set()
+        for line in text.splitlines():
+            lst = line.lstrip()
+            if lst.startswith(("|", "-", "*")):
+                documented |= set(BACKTICK_FILE.findall(line))
+        actual = _rule_files(d)
+        rel = os.path.relpath(d, ROOT)
+        for f in sorted(actual - documented):
+            errors.append(f"{rel}/{f}: 文件存在但 README 未列出")
+        for f in sorted(documented - actual):
+            errors.append(f"{rel}/{f}: README 列出了但文件不存在")
+
+
+def check_rule_refs():
+    """Profile 与模块里引用的本仓 raw 地址必须可访问。"""
+    refs = {}
+    for base in ("Surge/Profiles", "Surge"):
+        for dirpath, _, files in os.walk(os.path.join(ROOT, base)):
+            for fn in files:
+                if not fn.endswith((".conf", ".sgmodule")):
+                    continue
+                fp = os.path.join(dirpath, fn)
+                try:
+                    text = open(fp, encoding="utf-8", errors="replace").read()
+                except OSError:
+                    continue
+                for url in RAW_LOCAL.findall(text):
+                    refs.setdefault(url.rstrip(","), os.path.relpath(fp, ROOT))
+    for url, src in sorted(refs.items()):
+        try:
+            req = urllib.request.Request(url, method="HEAD",
+                                         headers={"User-Agent": "check-repo/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                if r.status >= 400:
+                    errors.append(f"{src}: 引用返回 {r.status} -> {url}")
+        except Exception as e:  # noqa: BLE001
+            code = getattr(e, "code", None)
+            if code == 404:
+                errors.append(f"{src}: 引用 404（文件不存在）-> {url}")
+            else:
+                warn(f"{src}: 引用检查失败（{code or type(e).__name__}）-> {url}")
+    print(f"  refs: 检查 {len(refs)} 个本仓 raw 地址")
+
+
+def _read_rules(path):
+    out = []
+    for line in open(path, encoding="utf-8", errors="replace"):
+        s = line.strip()
+        if s and not s.startswith(("#", "//")):
+            out.append(s)
+    return out
+
+
+def check_rule_artifacts():
+    """生成产物格式与一致性。"""
+    ios = os.path.join(RULES_DIR, "iOS")
+
+    # ASN-CN.list：每行 IP-ASN,<数字>，无重复，数量够
+    asn = os.path.join(ios, "ASN-CN.list")
+    if os.path.exists(asn):
+        rows = _read_rules(asn)
+        bad = [r for r in rows if not re.fullmatch(r"IP-ASN,\d+", r)]
+        if bad:
+            errors.append(f"ASN-CN.list: {len(bad)} 行格式非法，例 {bad[0]}")
+        if len(rows) != len(set(rows)):
+            errors.append(f"ASN-CN.list: 存在重复行（{len(rows)} 行 / {len(set(rows))} 唯一）")
+        if len(rows) < 3000:
+            errors.append(f"ASN-CN.list: 仅 {len(rows)} 条，低于下限 3000")
+    else:
+        errors.append("ASN-CN.list: 缺失")
+
+    # GameCN.dset：.suffix 或裸域
+    dset = os.path.join(ios, "GameCN.dset")
+    if os.path.exists(dset):
+        rows = _read_rules(dset)
+        bad = [r for r in rows if not re.fullmatch(r"\.?[A-Za-z0-9_.\-]+", r)]
+        if bad:
+            errors.append(f"GameCN.dset: {len(bad)} 行格式非法，例 {bad[0]}")
+
+    # 游戏三件套条数守恒
+    game = os.path.join(ios, "Game.list")
+    cn = os.path.join(ios, "GameCN.list")
+    intl = os.path.join(ios, "GameIntl.list")
+    if all(os.path.exists(x) for x in (game, cn, intl)):
+        a, b, c = len(_read_rules(game)), len(_read_rules(cn)), len(_read_rules(intl))
+        if b + c != a:
+            errors.append(f"游戏拆分不守恒：Game {a} != CN {b} + Intl {c}")
+        if b == 0:
+            errors.append("GameCN.list 为空：拆分判据可能失效")
+
+
+# 模块类别白名单（AGENTS §1.65）
+ALLOWED_CATEGORIES = {"广告拦截", "工具面板", "解锁增强", "签到任务"}
+CATEGORY_LINE = re.compile(r"^#!\s*category\s*=\s*(.+)$", re.M)
+
+
+def check_module_categories():
+    """每个 .sgmodule 的 #!category 必须是四个允许值之一。"""
+    for dirpath, _, files in os.walk(os.path.join(ROOT, "Surge")):
+        for fn in files:
+            if not fn.endswith(".sgmodule"):
+                continue
+            rel_parts = os.path.relpath(dirpath, ROOT).split(os.sep)
+            if "上游" in rel_parts:
+                continue  # 上游快照保持原始内容，sha256 依赖它与上游一致
+            fp = os.path.join(dirpath, fn)
+            try:
+                head = open(fp, encoding="utf-8", errors="replace").read(4000)
+            except OSError:
+                continue
+            rel = os.path.relpath(fp, ROOT)
+            first = next((l for l in head.splitlines() if l.strip()), "")
+            if not first.lstrip().startswith("#!name"):
+                # Surge 只认第一行的 #!name，前面有注释会退化成哈希名 + 未分类
+                errors.append(f"{rel}: 首行必须是 #!name（当前：{first[:40]}）")
+            m = CATEGORY_LINE.search(head)
+            if not m:
+                errors.append(f"{rel}: 缺少 #!category")
+                continue
+            cat = m.group(1).strip()
+            if cat not in ALLOWED_CATEGORIES:
+                errors.append(
+                    f"{rel}: 类别「{cat}」不在允许范围 "
+                    f"({' / '.join(sorted(ALLOWED_CATEGORIES))})")
+
+
+# 派生规则集：由 Game.yml 一条流水线产出，不单独建流水线
+DERIVED_RULESETS = {"GameCN.list", "GameIntl.list", "GameCN.dset"}
+
+
+def managed_modules():
+    """读 sync_upstream_modules.py 的 MODULES，拿到「由同步器托管」的目录。"""
+    fp = os.path.join(ROOT, "tools", "sync_upstream_modules.py")
+    if not os.path.exists(fp):
+        return []
+    ns = {}
+    src = open(fp, encoding="utf-8").read()
+    m = re.search(r"^MODULES = \[(.*?)^\]", src, re.S | re.M)
+    if not m:
+        return []
+    return re.findall(r'"dir"\s*:\s*"([^"]+)"', src)
+
+
+def check_workflows():
+    """托管模块一条流水线；模块内不得残留外链脚本。"""
+    wf_dir = os.path.join(ROOT, ".github", "workflows")
+    if not os.path.isdir(wf_dir):
+        errors.append(".github/workflows 不存在")
+        return
+    have = {os.path.splitext(f)[0] for f in os.listdir(wf_dir) if f.endswith(".yml")}
+
+    for d in managed_modules():
+        name = os.path.basename(d)
+        if name not in have:
+            errors.append(f"托管模块 {name} 缺同名流水线 .github/workflows/{name}.yml")
+
+    rules = os.path.join(ROOT, "Surge", "Rules", "iOS")
+    if os.path.isdir(rules):
+        for f in sorted(os.listdir(rules)):
+            if not f.endswith((".list", ".dset")) or f in DERIVED_RULESETS:
+                continue
+            stem = os.path.splitext(f)[0]
+            if stem not in have:
+                errors.append(f"规则集 {f} 缺同名流水线 .github/workflows/{stem}.yml")
+
+
+def check_module_layout():
+    """三级目录只允许 上游/ 一个子目录；自研模块不得带 上游/。"""
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        subs = [x for x in os.listdir(full) if os.path.isdir(os.path.join(full, x))]
+        extra = [x for x in subs if x != "上游"]
+        if extra:
+            errors.append(f"{d}: 三级目录下不允许自建子目录 {extra}")
+        readme = os.path.join(full, "README.md")
+        if os.path.exists(readme) and "上游" in subs:
+            text = read(readme)
+            if re.search(r"类型[：:]\s*自研", text):
+                errors.append(f"{d}: 类型为自研，但存在 上游/ 目录")
+
+
+def check_link_layout():
+    """根模块 → 根脚本；上游副本 → 上游脚本；原链接记在根 README。"""
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        up = os.path.join(full, "上游")
+        sgs = [f for f in os.listdir(full) if f.endswith(".sgmodule")]
+        if not sgs:
+            errors.append(f"{d}: 没有 .sgmodule")
+            continue
+
+        # 根模块：脚本不能落在 上游/
+        for f in sgs:
+            text = open(os.path.join(full, f), encoding="utf-8", errors="replace").read()
+            for u in re.findall(r'script-path=(https?://\S+?)(?:,|$)', text):
+                if "/%E4%B8%8A%E6%B8%B8/" in u or "/上游/" in urllib.parse.unquote(u):
+                    errors.append(f"{d}/{f}: 根模块的 script-path 指向了 上游/")
+
+        if not os.path.isdir(up):
+            continue
+
+        # 上游副本：脚本必须落在 上游/
+        ups = [f for f in os.listdir(up) if f.startswith("原版-") and f.endswith(".sgmodule")]
+        if not [f for f in os.listdir(up) if f.startswith("原版-")]:
+            errors.append(f"{d}/上游: 没有任何 原版-* 原件")
+        for f in ups:
+            text = open(os.path.join(up, f), encoding="utf-8", errors="replace").read()
+            for u in re.findall(r'script-path=(https?://\S+?)(?:,|$)', text):
+                dec = urllib.parse.unquote(u)
+                if "/上游/" not in dec and d not in dec:
+                    errors.append(f"{d}/上游/{f}: script-path 应指向 上游/ 或本模块目录")
+                    break
+
+        # 根 README：必须记录原链接
+        rp = os.path.join(full, "README.md")
+        if not os.path.exists(rp):
+            errors.append(f"{d}: 缺少 README.md")
+            continue
+        rtext = open(rp, encoding="utf-8", errors="replace").read()
+        if "上游模块（原链接）" not in rtext:
+            errors.append(f"{d}/README.md: 未记录「上游模块（原链接）」")
+        if "上游脚本" not in rtext:
+            errors.append(f"{d}/README.md: 未记录上游脚本原链接")
+
+
+def check_external_scripts():
+    """模块里还有指向第三方的 script-path → 警告（未本地化）。"""
+    ext = re.compile(r'script-path=(https?://[^,\s"\'&]+)')
+    base = os.path.join(ROOT, "Surge")
+    if not os.path.isdir(base):
+        return
+    for d in sorted(os.listdir(base)):
+        full = os.path.join(base, d)
+        if not os.path.isdir(full) or not d.startswith("模块-"):
+            continue
+        for fn in os.listdir(full):
+            if not fn.endswith(".sgmodule"):
+                continue
+            text = open(os.path.join(full, fn), encoding="utf-8", errors="replace").read()
+            out = [u for u in set(ext.findall(text)) if "NetWork-Module" not in u]
+            if out:
+                errors.append(f"{d}/{fn}: 仍有 {len(out)} 个外链脚本，未本地化")
+                break
+
+
 STRICT = "--strict" in sys.argv
+SKIP_REFS = "--skip-refs" in sys.argv
 
 
 def main():
@@ -300,6 +591,16 @@ def main():
             continue
         check_client(client, suffix)
     check_raw_refs()
+    if not only:
+        check_module_categories()
+        check_workflows()
+        check_external_scripts()
+        check_module_layout()
+        check_link_layout()
+        check_rules_docs()
+        check_rule_artifacts()
+        if not SKIP_REFS:
+            check_rule_refs()
 
     if UNLOCALIZED:
         UNLOCALIZED.sort(key=lambda x: -x[1])

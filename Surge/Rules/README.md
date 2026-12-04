@@ -1,30 +1,30 @@
-# 规则清单（可选）
+# 规则清单
 
 ## 说明
 
-不属于任何模块的独立规则清单，供 Surge 配置里按需引用，不随模块自动加载。
+供 Surge 配置引用的规则清单，由 GitHub Actions 每日生成，不在模块里。
 
-- `Muse.list`：Meta Muse（`com.facebook.hatch`）与 Meta 体系依赖域名，用于把 Muse 流量送进指定策略组。
-- `ZhipuExtra.list`：智谱 AI 补充域名，实测走国内直连更稳（海外节点 Read stream EOF）。
+- `iOS/`：iOS 可用版规则清单，剔除 macOS 专有的 `PROCESS-NAME` 规则，见 [iOS/README.md](iOS/README.md)
 
-## 使用
+## 生成方式
 
-在 `[Rule]` 里按需引用，策略字段换成自己的组名：
+`build_ios_rules.py`（清单）+ `build_cn_asn.py`（ASN）+ `split_game_rules.py`（游戏拆分），
+由 `.github/workflows/sync-ios-rules.yml` 每天 UTC 19:20 依次执行。
+
+流程统一为：**多源拉取（有几个拉几个）→ 合并去重 → 验证（缺失 / 不属于）→ 生成**。
+验证不通过就保留旧文件，不会写入残缺结果。
+
+## 引用
 
 ```ini
-RULE-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/Rules/Muse.list,智能助理,no-resolve
-RULE-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/Rules/ZhipuExtra.list,国内直连,no-resolve
+RULE-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/Rules/iOS/Google.list,谷歌服务,no-resolve
+DOMAIN-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/Rules/iOS/GameCN.dset,DIRECT
+RULE-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/Rules/iOS/ASN-CN.list,DIRECT
 ```
 
 首次加载后如未生效，执行一次 `external-resource update` 强制拉取。
 
-## 文件
-
-- `Muse.list`
-- `ZhipuExtra.list`
-- `iOS/`：iOS 可用版规则清单镜像（剔除 macOS 专有的 `PROCESS-NAME` 规则），见 [iOS/README.md](iOS/README.md)
-
 ## 维护记录
 
-- 2026-11-24：补 README，说明用途与引用方式。
-- 2026-11-27：新增 `iOS/` 子目录，15 份常用清单剔除 32 条 macOS 专有规则，GitHub Actions 每日同步。
+- 2026-11-27：新增 `iOS/` 子目录，常用清单剔除 macOS 专有规则，GitHub Actions 每日同步。
+- 2026-12-02：清单、ASN、游戏拆分统一为「多源 + 合并去重 + 验证后生成」；删除不再被引用的 `Muse.list`、`MuseIPs.txt`、`ZhipuExtra.list` 及其采集流水线。
