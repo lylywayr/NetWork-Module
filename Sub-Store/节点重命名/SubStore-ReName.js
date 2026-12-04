@@ -103,6 +103,7 @@ const xysv = parseBool(inArg.xysv);
 // IPv6 连通性探测（v6）：地址来自原生「域名解析」操作或 v6 字面量，脚本只探测
 const v6 = parseBool(inArg.v6);
 const V6TAG = inArg.v6bz === undefined ? "v6" : (String(inArg.v6bz) === "0" ? "" : String(inArg.v6bz));
+const V6_DOH = inArg.v6doh === undefined ? "https://dns.alidns.com/resolve" : String(inArg.v6doh);
 const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 5000;
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
@@ -1026,8 +1027,32 @@ function xyTagOf(node, originalName) {
 }
 
 // ==========================================================================
-// IPv6 连通性探测（v6）：地址来自原生「域名解析」(_IPv6) 或 v6 字面量 server
+// IPv6 连通性探测（v6）
+// 地址来源（按序）：① node._IPv6（原生「域名解析」操作写入）
+//   ② server 是 v6 字面量  ③ server 是域名 → 脚本内 DoH 查 AAAA
 // ==========================================================================
+
+function v6IsDomain(server) {
+  const text = String(server || "").trim();
+  if (!text || text.includes(":")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(text)) return false;
+  return /^[0-9a-zA-Z._-]+$/.test(text);
+}
+
+// DoH 查 AAAA，返回地址数组（无记录 / 失败返回空数组）
+async function v6ResolveAAAA(domain) {
+  const resp = await $.http.get({
+    url: `${V6_DOH}?name=${encodeURIComponent(domain)}&type=AAAA`,
+    headers: { accept: "application/dns-json" }
+  });
+
+  const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+  const answers = (body && body.Answer) || [];
+
+  return answers
+    .filter((a) => String(a.type) === "28" || String(a.data || "").includes(":"))
+    .map((a) => String(a.data || "").replace(/\.$/, ""));
+}
 
 // 对 [v6地址]:端口 发 HTTP 探测。
 // 快速失败（收到 RST / 协议层错误）= v6 路由可达 → true
@@ -1050,7 +1075,6 @@ async function v6Reachable(addr, port) {
 }
 
 async function v6MarkNodes(proxies) {
-  // 目标地址：原生「域名解析」(IPv6) 写入的 _IPv6，或 server 本身是 v6 字面量
   const targets = [];
 
   proxies.forEach((node) => {
@@ -1060,19 +1084,47 @@ async function v6MarkNodes(proxies) {
 
     if (addr) {
       targets.push({ node, addr, port: Number(node.port) || 443 });
+    } else if (v6IsDomain(node.server)) {
+      targets.push({ node, addr: null, port: Number(node.port) || 443 }); // 待 DoH
     } else {
-      node._v6 = false; // 无 v6 地址：域名无 AAAA / 前置操作未解析
+      node._v6 = false; // v4 字面量等：无 v6 可能
     }
   });
 
+  // 无现成地址的域名节点：DoH 查 AAAA（按域名去重缓存）
+  const needResolve = [...new Set(
+    targets.filter((t) => t.addr === null).map((t) => String(t.node.server).trim())
+  )];
+  const dnsCache = {};
   const CONCURRENCY = 6;
+
+  for (let i = 0; i < needResolve.length; i += CONCURRENCY) {
+    const batch = needResolve.slice(i, i + CONCURRENCY);
+
+    await Promise.all(
+      batch.map(async (domain) => {
+        try {
+          dnsCache[domain] = await v6ResolveAAAA(domain);
+        } catch (err) {
+          dnsCache[domain] = [];
+        }
+      })
+    );
+  }
+
+  targets.forEach((t) => {
+    if (t.addr === null) {
+      const addrs = dnsCache[String(t.node.server).trim()] || [];
+      t.addr = addrs.length > 0 ? addrs[0] : ""; // 空 = 无 AAAA，跳过探测
+    }
+  });
 
   for (let i = 0; i < targets.length; i += CONCURRENCY) {
     const batch = targets.slice(i, i + CONCURRENCY);
 
     await Promise.all(
       batch.map(async ({ node, addr, port }) => {
-        node._v6 = await v6Reachable(addr, port);
+        node._v6 = addr ? await v6Reachable(addr, port) : false;
       })
     );
   }
