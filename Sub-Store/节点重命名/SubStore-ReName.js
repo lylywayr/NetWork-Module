@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.9.1
+ * 版本：4.9.2
  * 更新日期：2026-12-05
  *
  *
@@ -54,8 +54,11 @@
  *        → 直接用该地址探测
  *     ② server 是域名 → 脚本内 DoH（阿里，v6doh= 可换）查 AAAA 后探测
  *     ③ v4 字面量 → 不探测，判 V4
- *   探测方式：对 [v6地址]:节点端口 发 http 请求——快速失败（收到 RST /
- *   协议错误）= v6 可达 → 标 V6；超时（默认 3 秒，v6t= 秒可调）= 不通 → 标 V4。
+ *   探测方式：对 [v6地址]:节点端口 做 TCP 握手（Node 环境用 net 原生 socket，
+ *   iOS 环境回落 http 探测）——握手成功或被拒（RST）= v6 可达 → 标 V6；
+ *   超时（默认 3 秒，v6t= 秒可调）= 不通 → 标 V4。
+ *   ⚠️ 前提：Sub-Store 运行环境的网络栈本身要有 v6 出网（NAS Docker 需开 ipv6，
+ *   否则全部节点都会因容器内 v6 不通而误判 V4）。
  *   CF 优选域名靠此区分真假 v6（CF 边缘天然双栈，只看 DNS 必然全标）。
  *   注意：探测走本机网络，设备无 v6 环境时所有节点都会判 V4。
  *   并发数默认 20（v6x= 可调，如 v6x=40）；超时默认 3 秒（v6t= 秒）。
@@ -1051,22 +1054,47 @@ async function v6ResolveAAAA(domain) {
     .map((a) => String(a.data || "").replace(/\.$/, ""));
 }
 
-// 对 [v6地址]:端口 发 HTTP 探测。
-// 快速失败（收到 RST / 协议层错误）= v6 路由可达 → true
-// 超时 = 不通 → false；请求成功（如 CF 边缘回 HTTP 错误页）也算可达
+// 对 [v6地址]:端口 做 TCP 握手探测（Node 环境 net 模块；iOS 环境回落 $.http）。
+// 判定标准 = TCP 能否建立（v6 可达的唯一标准）：
+//   握手成功 → true（服务端协议是 REALITY/Trojan/SS 时不会回 HTTP 数据，属正常）
+//   握手被拒（RST）→ true（说明 v6 路由通了，端口状态不影响 v6 可达性判定）
+//   超时（SYN 无回应）→ false（v6 路由不通）
+// 注意：握手成功后立即销毁 socket，不等待任何应用层数据
 async function v6Reachable(addr, port) {
-  const url = `http://[${addr}]:${port}/`;
+  // Node 环境：原生 TCP 探测（NAS/桌面版 Sub-Store）
+  try {
+    const net = require("net");
+    if (net && typeof net.createConnection === "function") {
+      return await new Promise((resolve) => {
+        const socket = net.createConnection({ host: addr, port, family: 6 });
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          try { socket.destroy(); } catch (e) {}
+          resolve(ok);
+        };
+        socket.setTimeout(V6_TIMEOUT);
+        socket.on("connect", () => done(true));        // 握手成功 = v6 可达
+        socket.on("timeout", () => done(false));       // SYN 无回应
+        socket.on("error", (err) => {
+          // ECONNREFUSED / ECONNRESET：路由可达但端口拒绝 → 仍证明 v6 通
+          done(!/ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|ENETDOWN/i.test(String(err && err.code)));
+        });
+      });
+    }
+  } catch (e) { /* require 不可用（iOS 环境），走下面的 http 探测 */ }
 
+  // iOS 环境：http 探测（无法拿原生 socket，沿用旧行为）
+  const url = `http://[${addr}]:${port}/`;
   try {
     await $.http.get({ url, timeout: V6_TIMEOUT });
-    return true; // 端口上有 HTTP 响应，必然可达
+    return true;
   } catch (err) {
     const message = `${err && (err.error || err.message || err)}`;
-    // 超时类错误：iOS/Sub-Store 常见 "timeout"/"timed out"/"已超时"/-1001
     if (/timeout|timed?\s*out|超时|-1001|network.*unreachable|网络/i.test(message)) {
       return false;
     }
-    // 其他错误（连接被拒、协议错误、证书错误等）都说明 TCP 握手已完成
     return true;
   }
 }
