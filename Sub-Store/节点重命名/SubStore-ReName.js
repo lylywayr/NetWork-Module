@@ -1286,6 +1286,16 @@ async function operator(pro) {
       return;
     }
 
+    // dbg=1：把内部探测状态打进节点名（调试用）
+    if (parseBool(inArg.dbg) && !node._dbgDone) {
+      node._dbgDone = true;
+      const dbgSrv = String(node._domain || node.server || "").slice(0, 28);
+      const dbgIp6 = node._IPv6 || "-";
+      const dbgProbe = node._v6 === undefined ? "?" : node._v6 ? "OK" : "FAIL";
+      node.name = `DBG[srv:${dbgSrv}|v6addr:${dbgIp6 === "-" ? "-" : "yes"}|probe:${dbgProbe}]`;
+      return;
+    }
+
     let flag = "";
 
     if (addflag) {
