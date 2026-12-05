@@ -1119,6 +1119,40 @@ async function v6Reachable(addr, port) {
 }
 
 async function v6MarkNodes(proxies) {
+  // dbg=1：对第一个域名节点做沙箱诊断，结果写进 node._dbgDiag
+  if (parseBool(inArg.dbg)) {
+    try {
+      const firstDomain = proxies.find((n) => v6IsDomain(n.server));
+      if (firstDomain) {
+        const diag = [];
+        diag.push(`typeofRequire=${typeof require}`);
+        try {
+          const net = require("net");
+          diag.push(`net=${net && net.createConnection ? "ok" : "bad"}`);
+        } catch (e) {
+          diag.push(`netERR=${(e && e.message) || e}`);
+        }
+        diag.push(`hasDollar=${typeof $ !== "undefined"}`);
+        diag.push(`hasSubstoreHttp=${typeof $substore !== "undefined" && !!($substore && $substore.http)}`);
+        try {
+          const http = v6HttpClient();
+          const r = await http.get({
+            url: `${V6_DOH}?name=lxyus1.777078.xyz&type=AAAA`,
+            headers: { accept: "application/dns-json" },
+            timeout: 5000
+          });
+          const body = typeof r.body === "string" ? r.body : JSON.stringify(r.body);
+          diag.push(`doh=${String(body).slice(0, 80)}`);
+        } catch (e) {
+          diag.push(`dohERR=${(e && (e.message || e.code)) || e}`);
+        }
+        firstDomain._dbgDiag = diag.join(",");
+      }
+    } catch (e) {
+      // 诊断失败不影响主流程
+    }
+  }
+
   const targets = [];
 
   proxies.forEach((node) => {
@@ -1312,6 +1346,9 @@ async function operator(pro) {
       const dbgIp6 = node._IPv6 || "-";
       const dbgProbe = node._v6 === undefined ? "?" : node._v6 ? "OK" : "FAIL";
       node.name = `DBG[srv:${dbgSrv}|v6addr:${dbgIp6 === "-" ? "-" : "yes"}|probe:${dbgProbe}]`;
+      if (node._dbgDiag) {
+        node.name += ` DIAG{${node._dbgDiag.slice(0, 90)}}`;
+      }
       return;
     }
 
