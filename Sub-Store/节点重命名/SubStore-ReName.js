@@ -1,7 +1,7 @@
 /**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.9.2
+ * 版本：4.9.3
  * 更新日期：2026-12-05
  *
  *
@@ -1039,9 +1039,26 @@ function v6IsDomain(server) {
   return /^[0-9a-zA-Z._-]+$/.test(text);
 }
 
+// HTTP 客户端：iOS 环境有 $httpClient/$.http；后端沙箱没有 $，用 $substore.http
+// （Sub-Store 的 Script Operator 沙箱把 $substore 作为参数传入，自带 .http.get）
+function v6HttpClient() {
+  try {
+    if (typeof $ !== "undefined" && $ && $.http && typeof $.http.get === "function") return $.http;
+  } catch (e) {}
+  try {
+    if (typeof $substore !== "undefined" && $substore && $substore.http && typeof $substore.http.get === "function") {
+      return $substore.http;
+    }
+  } catch (e) {}
+  return null;
+}
+
 // DoH 查 AAAA，返回地址数组（无记录 / 失败返回空数组）
 async function v6ResolveAAAA(domain) {
-  const resp = await $.http.get({
+  const http = v6HttpClient();
+  if (!http) return [];
+
+  const resp = await http.get({
     url: `${V6_DOH}?name=${encodeURIComponent(domain)}&type=AAAA`,
     headers: { accept: "application/dns-json" }
   });
@@ -1086,9 +1103,11 @@ async function v6Reachable(addr, port) {
   } catch (e) { /* require 不可用（iOS 环境），走下面的 http 探测 */ }
 
   // iOS 环境：http 探测（无法拿原生 socket，沿用旧行为）
+  const http = v6HttpClient();
+  if (!http) return false; // 无任何 HTTP 客户端可用，判不可达
   const url = `http://[${addr}]:${port}/`;
   try {
-    await $.http.get({ url, timeout: V6_TIMEOUT });
+    await http.get({ url, timeout: V6_TIMEOUT });
     return true;
   } catch (err) {
     const message = `${err && (err.error || err.message || err)}`;
