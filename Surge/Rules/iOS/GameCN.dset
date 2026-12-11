@@ -1,8 +1,9 @@
 # NAME: GameCN（DOMAIN-SET）
 # SOURCE: Surge/Rules/iOS/Game.list
-# SYNCED: 2026-12-02 22:53 UTC
-# TOTAL: 30
+# SYNCED: 2026-12-11 02:03 UTC
+# TOTAL: 35
 
+gog.qtlglb.com
 lv.queniujq.cn
 xz.pphimalayanrt.com
 .bluearchive-cn.com
@@ -14,6 +15,8 @@ xz.pphimalayanrt.com
 .dota2.wmsj.cn
 .dungeonkeeper.cn
 .dungeonkeeper.com.cn
+.gstore.val.manlaxy.com
+.honkaiimpact3.com
 .leagueoflegends.cn
 .legendofzelda.cn
 .legendofzelda.com.cn
@@ -21,9 +24,11 @@ xz.pphimalayanrt.com
 .mariokart.cn
 .mariokart.com.cn
 .miitomo.com.cn
+.n0vadesktop.com
 .nintendolabo.cn
 .nintendoswitch.cn
 .nintendoswitch.com.cn
+.st.dl.bscstorage.net
 .st.dl.eccdnx.com
 .steamchina.com
 .supermariobros.com.cn

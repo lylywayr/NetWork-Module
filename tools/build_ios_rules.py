@@ -107,6 +107,17 @@ def check_anchors(name, rules):
     return [] if hit else want
 
 
+# 上游清单覆盖不到的固定补充（v2fly 用 regexp 表达、Surge 不支持正则的条目，
+# 以及必须早于 DOMAIN-SUFFIX,cn 命中的中国区域名）
+EXTRA = {
+    "Game":    ["DOMAIN-SUFFIX,epicgames-download1.akamaized.net",
+                "DOMAIN-SUFFIX,epicgames.com.edgesuite.net"],
+    "Twitter": ["DOMAIN-SUFFIX,x.com.cn",
+                "DOMAIN-SUFFIX,twitter.com.cn",
+                "DOMAIN-SUFFIX,twimg.com.cn"],
+}
+
+
 DROP_TYPES = {"PROCESS-NAME"}
 MIN_RULES = 10
 
@@ -247,6 +258,10 @@ def build_category(name, sources):
         contrib[f"{src[0]}:{src[-1] if src[0] != 'geosite' else src[1]}"] = len(rules)
         merged.extend(rules)
     final = dedupe(merged)
+    for line in EXTRA.get(name, []):
+        t, v = line.split(",", 1)
+        final.append((t.strip().upper(), v.strip().lower()))
+    final = dedupe(final)
     if len(final) < MIN_RULES:
         print(f"    ! 合并后仅 {len(final)} 条，低于下限 {MIN_RULES}")
         return None, contrib, False
