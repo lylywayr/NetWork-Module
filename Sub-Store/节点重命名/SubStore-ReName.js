@@ -1,8 +1,9 @@
-﻿/**
+/**
  * =============================================================================
  * 脚本名称：Sub-Store 节点重命名脚本 (SubStore-ReName.js)
- * 版本：4.8.0
- * 更新日期：2026-11-30
+ * 版本：4.9.3
+ * 更新日期：2026-12-05
+ *
  *
  * 适用环境：Sub-Store 脚本操作（包括通过 Surge 模块运行的 Sub-Store）。
  *
@@ -48,12 +49,19 @@
  * - geo=1：节点名和 server 都判不出地区时，用 MMDB（GeoLite2）按 IP 兜底。
  *   仅当 Sub-Store 已配置 SUB_STORE_MMDB_COUNTRY_PATH 时生效，否则自动跳过。
  * - xy=1：在地区名后标注 IP 协议版本，形如「香港 V6 01」「香港 V4 01」。
- *   数据来自 Sub-Store 原生「域名解析」操作写入的字段，纯静态读取、不联网：
- *     ① node._IPv6 存在 → V6    ② node._IPv4 存在 → V4
- *     ③ server 是 IPv6 字面量 → V6   ④ 原名含 V6 / IPv6 → V6
- *     以上都不成立 → V4
- *   配合用法：在该订阅的节点操作里先加一条「域名解析」，类型选 IPv6，
- *   再挂本脚本并加 xy=1。有 AAAA 的节点会被盖上 _IPv6，即可正确标注。
+ *   开启后先做真实 IPv6 连通性探测，探测结果即标注依据（无需任何前置操作）：
+ *     ① 节点已有 _IPv6（前置「域名解析」操作写入）或 server 是 v6 字面量
+ *        → 直接用该地址探测
+ *     ② server 是域名 → 脚本内 DoH（阿里，v6doh= 可换）查 AAAA 后探测
+ *     ③ v4 字面量 → 不探测，判 V4
+ *   探测方式：对 [v6地址]:节点端口 做 TCP 握手（Node 环境用 net 原生 socket，
+ *   iOS 环境回落 http 探测）——握手成功或被拒（RST）= v6 可达 → 标 V6；
+ *   超时（默认 3 秒，v6t= 秒可调）= 不通 → 标 V4。
+ *   ⚠️ 前提：Sub-Store 运行环境的网络栈本身要有 v6 出网（NAS Docker 需开 ipv6，
+ *   否则全部节点都会因容器内 v6 不通而误判 V4）。
+ *   CF 优选域名靠此区分真假 v6（CF 边缘天然双栈，只看 DNS 必然全标）。
+ *   注意：探测走本机网络，设备无 v6 环境时所有节点都会判 V4。
+ *   并发数默认 20（v6x= 可调，如 v6x=40）；超时默认 3 秒（v6t= 秒）。
  * - xysv=1：保留「域名解析」替换后的 IP，不还原 server（默认会还原成原域名，
  *   避免把 CDN 域名钉死成单个 IP；仅在你确实想要 IP 直连时才加此参数）。
  * - debug=1：预留调试参数，当前不输出日志。
@@ -89,6 +97,11 @@ const debug = parseBool(inArg.debug);
 // IP 协议版本标注（基于 Sub-Store 原生「域名解析」操作写入的 _IPv4 / _IPv6 字段）
 const xy = parseBool(inArg.xy);
 const xysv = parseBool(inArg.xysv);
+
+// IPv6 连通性探测（xy=1 触发）：地址来源含 DoH 兜底，无需前置「域名解析」
+const V6_DOH = inArg.v6doh === undefined ? "https://dns.alidns.com/resolve" : String(inArg.v6doh);
+const V6_TIMEOUT = Number(inArg.v6t) > 0 ? Number(inArg.v6t) * 1000 : 3000;
+const V6_CONCURRENCY = Number(inArg.v6x) > 0 ? Number(inArg.v6x) : 20; // 并发数，默认 20
 
 const FGF = inArg.fgf === undefined ? " " : (String(inArg.fgf) === "0" ? "" : String(inArg.fgf));
 const FNAME = inArg.name === undefined ? "" : String(inArg.name);
@@ -993,6 +1006,9 @@ function xyFromIpVersion(value) {
 }
 
 function xyTagOf(node, originalName) {
+  // 连通性探测结果优先（xy=1 时 v6MarkNodes 已写入）
+  if (node._v6 === true) return XY_TAG_V6;
+  if (node._v6 === false) return XY_TAG_V4;
   if (node._IPv6) return XY_TAG_V6;
   if (node._IPv4) return XY_TAG_V4;
   if (xyIsV6Literal(node.server)) return XY_TAG_V6;
@@ -1011,10 +1027,192 @@ function xyTagOf(node, originalName) {
 }
 
 // ==========================================================================
+// IPv6 连通性探测（v6）
+// 地址来源（按序）：① node._IPv6（原生「域名解析」操作写入）
+//   ② server 是 v6 字面量  ③ server 是域名 → 脚本内 DoH 查 AAAA
+// ==========================================================================
+
+function v6IsDomain(server) {
+  const text = String(server || "").trim();
+  if (!text || text.includes(":")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(text)) return false;
+  return /^[0-9a-zA-Z._-]+$/.test(text);
+}
+
+// HTTP 客户端：iOS 环境有 $httpClient/$.http；后端沙箱没有 $，用 $substore.http
+// （Sub-Store 的 Script Operator 沙箱把 $substore 作为参数传入，自带 .http.get）
+function v6HttpClient() {
+  try {
+    if (typeof $ !== "undefined" && $ && $.http && typeof $.http.get === "function") return $.http;
+  } catch (e) {}
+  try {
+    if (typeof $substore !== "undefined" && $substore && $substore.http && typeof $substore.http.get === "function") {
+      return $substore.http;
+    }
+  } catch (e) {}
+  return null;
+}
+
+// DoH 查 AAAA，返回地址数组（无记录 / 失败返回空数组）
+async function v6ResolveAAAA(domain) {
+  const http = v6HttpClient();
+  if (!http) return [];
+
+  const resp = await http.get({
+    url: `${V6_DOH}?name=${encodeURIComponent(domain)}&type=AAAA`,
+    headers: { accept: "application/dns-json" }
+  });
+
+  const body = typeof resp.body === "string" ? JSON.parse(resp.body) : resp.body;
+  const answers = (body && body.Answer) || [];
+
+  return answers
+    .filter((a) => String(a.type) === "28" || String(a.data || "").includes(":"))
+    .map((a) => String(a.data || "").replace(/\.$/, ""));
+}
+
+// 对 [v6地址]:端口 做 TCP 握手探测（Node 环境 net 模块；iOS 环境回落 $.http）。
+// 判定标准 = TCP 能否建立（v6 可达的唯一标准）：
+//   握手成功 → true（服务端协议是 REALITY/Trojan/SS 时不会回 HTTP 数据，属正常）
+//   握手被拒（RST）→ true（说明 v6 路由通了，端口状态不影响 v6 可达性判定）
+//   超时（SYN 无回应）→ false（v6 路由不通）
+// 注意：握手成功后立即销毁 socket，不等待任何应用层数据
+async function v6Reachable(addr, port) {
+  // Node 环境：原生 TCP 探测（NAS/桌面版 Sub-Store）
+  try {
+    const net = require("net");
+    if (net && typeof net.createConnection === "function") {
+      return await new Promise((resolve) => {
+        const socket = net.createConnection({ host: addr, port, family: 6 });
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          try { socket.destroy(); } catch (e) {}
+          resolve(ok);
+        };
+        socket.setTimeout(V6_TIMEOUT);
+        socket.on("connect", () => done(true));        // 握手成功 = v6 可达
+        socket.on("timeout", () => done(false));       // SYN 无回应
+        socket.on("error", (err) => {
+          // ECONNREFUSED / ECONNRESET：路由可达但端口拒绝 → 仍证明 v6 通
+          done(!/ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|ENETDOWN/i.test(String(err && err.code)));
+        });
+      });
+    }
+  } catch (e) { /* require 不可用（iOS 环境），走下面的 http 探测 */ }
+
+  // iOS 环境：http 探测（无法拿原生 socket，沿用旧行为）
+  const http = v6HttpClient();
+  if (!http) return false; // 无任何 HTTP 客户端可用，判不可达
+  const url = `http://[${addr}]:${port}/`;
+  try {
+    await http.get({ url, timeout: V6_TIMEOUT });
+    return true;
+  } catch (err) {
+    const message = `${err && (err.error || err.message || err)}`;
+    if (/timeout|timed?\s*out|超时|-1001|network.*unreachable|网络/i.test(message)) {
+      return false;
+    }
+    return true;
+  }
+}
+
+async function v6MarkNodes(proxies) {
+  // dbg=1：对第一个域名节点做沙箱诊断，结果写进 node._dbgDiag
+  if (parseBool(inArg.dbg)) {
+    try {
+      const firstDomain = proxies.find((n) => v6IsDomain(n.server));
+      if (firstDomain) {
+        const diag = [];
+        diag.push(`typeofRequire=${typeof require}`);
+        try {
+          const net = require("net");
+          diag.push(`net=${net && net.createConnection ? "ok" : "bad"}`);
+        } catch (e) {
+          diag.push(`netERR=${(e && e.message) || e}`);
+        }
+        diag.push(`hasDollar=${typeof $ !== "undefined"}`);
+        diag.push(`hasSubstoreHttp=${typeof $substore !== "undefined" && !!($substore && $substore.http)}`);
+        try {
+          const http = v6HttpClient();
+          const r = await http.get({
+            url: `${V6_DOH}?name=lxyus1.777078.xyz&type=AAAA`,
+            headers: { accept: "application/dns-json" },
+            timeout: 5000
+          });
+          const body = typeof r.body === "string" ? r.body : JSON.stringify(r.body);
+          diag.push(`doh=${String(body).slice(0, 80)}`);
+        } catch (e) {
+          diag.push(`dohERR=${(e && (e.message || e.code)) || e}`);
+        }
+        firstDomain._dbgDiag = diag.join(",");
+      }
+    } catch (e) {
+      // 诊断失败不影响主流程
+    }
+  }
+
+  const targets = [];
+
+  proxies.forEach((node) => {
+    const addr = node._IPv6
+      ? String(node._IPv6).replace(/^\[|\]$/g, "").split("%")[0]
+      : (xyIsV6Literal(node.server) ? String(node.server).trim() : null);
+
+    if (addr) {
+      targets.push({ node, addr, port: Number(node.port) || 443 });
+    } else if (v6IsDomain(node.server)) {
+      targets.push({ node, addr: null, port: Number(node.port) || 443 }); // 待 DoH
+    } else {
+      node._v6 = false; // v4 字面量等：无 v6 可能
+    }
+  });
+
+  // 无现成地址的域名节点：DoH 查 AAAA（按域名去重缓存）
+  const needResolve = [...new Set(
+    targets.filter((t) => t.addr === null).map((t) => String(t.node.server).trim())
+  )];
+  const dnsCache = {};
+  const CONCURRENCY = V6_CONCURRENCY;
+
+  for (let i = 0; i < needResolve.length; i += CONCURRENCY) {
+    const batch = needResolve.slice(i, i + CONCURRENCY);
+
+    await Promise.all(
+      batch.map(async (domain) => {
+        try {
+          dnsCache[domain] = await v6ResolveAAAA(domain);
+        } catch (err) {
+          dnsCache[domain] = [];
+        }
+      })
+    );
+  }
+
+  targets.forEach((t) => {
+    if (t.addr === null) {
+      const addrs = dnsCache[String(t.node.server).trim()] || [];
+      t.addr = addrs.length > 0 ? addrs[0] : ""; // 空 = 无 AAAA，跳过探测
+    }
+  });
+
+  for (let i = 0; i < targets.length; i += CONCURRENCY) {
+    const batch = targets.slice(i, i + CONCURRENCY);
+
+    await Promise.all(
+      batch.map(async ({ node, addr, port }) => {
+        node._v6 = addr ? await v6Reachable(addr, port) : false;
+      })
+    );
+  }
+}
+
+// ==========================================================================
 // 主函数
 // ==========================================================================
 
-function operator(pro) {
+async function operator(pro) {
   let proxies = Array.isArray(pro) ? pro : [];
 
   // 「域名解析」操作会把 server 换成 IP 并记下 _domain；默认还原，避免钉死 CDN
@@ -1026,6 +1224,8 @@ function operator(pro) {
       }
     });
   }
+
+  if (xy) await v6MarkNodes(proxies);
 
   if (jdqcyg) {
     proxies = dedupeByServer(proxies);
@@ -1139,6 +1339,19 @@ function operator(pro) {
       return;
     }
 
+    // dbg=1：把内部探测状态打进节点名（调试用）
+    if (parseBool(inArg.dbg) && !node._dbgDone) {
+      node._dbgDone = true;
+      const dbgSrv = String(node._domain || node.server || "").slice(0, 28);
+      const dbgIp6 = node._IPv6 || "-";
+      const dbgProbe = node._v6 === undefined ? "?" : node._v6 ? "OK" : "FAIL";
+      node.name = `DBG[srv:${dbgSrv}|v6addr:${dbgIp6 === "-" ? "-" : "yes"}|probe:${dbgProbe}]`;
+      if (node._dbgDiag) {
+        node.name += ` DIAG{${node._dbgDiag.slice(0, 90)}}`;
+      }
+      return;
+    }
+
     let flag = "";
 
     if (addflag) {
@@ -1194,6 +1407,7 @@ function operator(pro) {
     delete node._normalizedName;
     delete node._region;
     delete node._transit;
+    delete node._v6;
   });
 
   return proxies;
