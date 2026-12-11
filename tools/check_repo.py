@@ -408,8 +408,12 @@ def check_rule_artifacts():
     intl = os.path.join(ios, "GameIntl.list")
     if all(os.path.exists(x) for x in (game, cn, intl)):
         a, b, c = len(_read_rules(game)), len(_read_rules(cn)), len(_read_rules(intl))
-        if b + c != a:
-            errors.append(f"游戏拆分不守恒：Game {a} != CN {b} + Intl {c}")
+        # Intl 允许比源清单多出固定补充条目（split_game_rules.py 的 EXTRA_INTL）
+        extra = b + c - a
+        if extra < 0:
+            errors.append(f"游戏拆分丢条目：Game {a} > CN {b} + Intl {c}")
+        elif extra > 10:
+            errors.append(f"游戏拆分多出 {extra} 条，检查 EXTRA_INTL 是否失控")
         if b == 0:
             errors.append("GameCN.list 为空：拆分判据可能失效")
 
