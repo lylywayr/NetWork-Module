@@ -29,6 +29,7 @@ SOURCES = {
                     ("rule", RABBIT, "Master", "Rules/Apple.list")],
     "Telegram":    [("geosite", "telegram"), ("rule", "SukkaW/Surge", "master", "Source/non_ip/telegram.conf"),
                     ("rule", BM7, "master", "rule/Surge/Telegram/Telegram.list")],
+    "Twitter":     [("geosite", "twitter"), ("rule", BM7, "master", "rule/Surge/Twitter/Twitter.list")],
     "YouTube":     [("geosite", "youtube"), ("rule", RABBIT, "Master", "Rules/YouTube.list"),
                     ("rule", BM7, "master", "rule/Surge/YouTube/YouTube.list")],
     "Netflix":     [("geosite", "netflix"), ("rule", RABBIT, "Master", "Rules/Netflix.list"),
@@ -56,6 +57,7 @@ KEY_DOMAINS = {
     "AIGC":        ["openai.com", "anthropic.com", "claude.ai"],
     "Apple":       ["apple.com", "icloud.com"],
     "Telegram":    ["telegram.org", "t.me"],
+    "Twitter":     ["twitter.com", "x.com", "twimg.com"],
     "YouTube":     ["youtube.com", "googlevideo.com"],
     "Netflix":     ["netflix.com", "nflxvideo.net"],
     "BiliBili":    ["bilibili.com", "hdslb.com"],
@@ -75,6 +77,7 @@ FORBIDDEN_DOMAINS = {
     "Google":      ["apple.com", "microsoft.com", "netflix.com"],
     "Microsoft":   ["apple.com", "google.com"],
     "Telegram":    ["google.com", "apple.com"],
+    "Twitter":     ["apple.com", "telegram.org", "youtube.com"],
     "YouTube":     ["netflix.com", "spotify.com"],
     "Netflix":     ["youtube.com", "spotify.com", "bilibili.com"],
     "BiliBili":    ["youtube.com", "netflix.com", "tiktok.com"],
@@ -142,6 +145,13 @@ def parse_geosite(text):
         s = line.strip()
         if not s or s.startswith("#"):
             continue
+        # v2fly 新版数据是裸域名列表，可能带 " @attr" 属性或行内注释
+        if " #" in s:
+            s = s.split(" #", 1)[0].strip()
+        if " @" in s:
+            s = s.split(" @", 1)[0].strip()
+        if not s:
+            continue
         if s.startswith("domain:"):
             rules.append(("DOMAIN-SUFFIX", s[7:].lower()))
         elif s.startswith("full:"):
@@ -150,7 +160,10 @@ def parse_geosite(text):
             rules.append(("DOMAIN-KEYWORD", s[8:].lower()))
         elif s.startswith("include:"):
             includes.append(s[8:].strip())
-        # regexp 跳过：Surge 不支持正则域名
+        elif ":" in s:
+            continue  # regexp: 等，Surge 不支持正则域名
+        elif "." in s:
+            rules.append(("DOMAIN-SUFFIX", s.lower()))
     return rules, includes
 
 
@@ -282,8 +295,8 @@ def write(name, final, contrib, urls, check_only, trust=False):
 def main():
     check_only = "--check" in sys.argv
     args = [a for a in sys.argv[1:] if not a.startswith("-")]
-    only = args[0].upper() if args else None
-    if only and only not in SOURCES:
+    only = next((k for k in SOURCES if k.upper() == args[0].upper()), None) if args else None
+    if args and not only:
         print(f"未知清单：{only}；可选：{', '.join(SOURCES)}", file=sys.stderr)
         return 2
     os.makedirs(OUT_DIR, exist_ok=True)
