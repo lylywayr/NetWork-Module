@@ -168,6 +168,7 @@ def main():
         flags = list(ex.map(lambda l: classify(l, nets), rules))
     cn_rows = [r for r, f in zip(rules, flags) if f]
     intl_rows = [r for r, f in zip(rules, flags) if not f]
+
     print("CN %d / Intl %d" % (len(cn_rows), len(intl_rows)))
 
     # --- 验证 ---
@@ -183,6 +184,17 @@ def main():
             print("  ✗ %s" % p, file=sys.stderr)
         return 4
     print("验证通过")
+
+    # 验证后再追加固定补充：这些条目不受解析结果影响（上游用 regexp/不存在于 DNS）
+    EXTRA_INTL = [
+        "DOMAIN-SUFFIX,epicgames.com.cn",
+    ]
+    existing = {r.split(",", 1)[1].strip().lower() for r in intl_rows if "," in r}
+    for line in EXTRA_INTL:
+        v = line.split(",", 1)[1].strip().lower()
+        if v not in existing:
+            intl_rows.append(line)
+            existing.add(v)
 
     os.makedirs(args.out_dir, exist_ok=True)
     write_list(os.path.join(args.out_dir, "GameCN.list"), "CN", cn_rows,

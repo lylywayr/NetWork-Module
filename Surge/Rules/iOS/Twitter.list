@@ -1,9 +1,9 @@
 # NAME: Twitter（geosite 优先 · 多源合并 · iOS 可用版）
 # SOURCES: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/twitter | https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list
-# CONTRIB: repo:previous=33 | geosite:twitter=24 | rule:rule/Surge/Twitter/Twitter.list=33
-# SYNCED: 2026-12-11 08:13:20 +0800
+# CONTRIB: repo:previous=34 | geosite:twitter=24 | rule:rule/Surge/Twitter/Twitter.list=33
+# SYNCED: 2026-12-11 10:01:38 +0800
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 34
+# TOTAL: 37
 
 DOMAIN-SUFFIX,ads-twitter.com
 DOMAIN-SUFFIX,cms-twdigitalassets.com
@@ -39,3 +39,6 @@ IP-CIDR,202.160.128.0/22
 IP-CIDR,209.237.192.0/19
 IP-CIDR,69.195.160.0/19
 DOMAIN-SUFFIX,twitter.map.fastly.net
+DOMAIN-SUFFIX,x.com.cn
+DOMAIN-SUFFIX,twitter.com.cn
+DOMAIN-SUFFIX,twimg.com.cn

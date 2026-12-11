@@ -1,7 +1,7 @@
 # NAME: Game Intl（按解析落地拆分）
 # SOURCE: Surge/Rules/iOS/Game.list
 # NOTE: 解析落地在境外或无解析 → 游戏平台
-# TOTAL: 852
+# TOTAL: 850
 
 DOMAIN,steamcommunity-a.akamaihd.net.edgesuite.net
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
@@ -49,7 +49,6 @@ DOMAIN,eaassets-a.akamaihd.net
 DOMAIN,gamedownloads-rockstargames-com.akamaized.net
 DOMAIN,gog-cdn-lumen.secure2.footprint.net
 DOMAIN,gog-cdn.akamaized.net
-DOMAIN,gog.qtlglb.com
 DOMAIN,hb.imgix.net
 DOMAIN,lazer.ppy.sh
 DOMAIN,lolstatic-a.akamaihd.net
@@ -324,7 +323,6 @@ DOMAIN-SUFFIX,gog.com
 DOMAIN-SUFFIX,gogalaxy.com
 DOMAIN-SUFFIX,gooblox.com
 DOMAIN-SUFFIX,gpstatic.com
-DOMAIN-SUFFIX,gstore.val.manlaxy.com
 DOMAIN-SUFFIX,hackyourconsole.com
 DOMAIN-SUFFIX,hayday.com
 DOMAIN-SUFFIX,haydaygame.com
@@ -334,7 +332,6 @@ DOMAIN-SUFFIX,highmoonstudios.com
 DOMAIN-SUFFIX,historyofdota.com
 DOMAIN-SUFFIX,historyofdota.net
 DOMAIN-SUFFIX,historyofdota.org
-DOMAIN-SUFFIX,honkaiimpact3.com
 DOMAIN-SUFFIX,honkaistarrail.com
 DOMAIN-SUFFIX,hoyo.link
 DOMAIN-SUFFIX,hoyolab.com
@@ -438,7 +435,6 @@ DOMAIN-SUFFIX,mysimsracing.com
 DOMAIN-SUFFIX,mythicentertainment.com
 DOMAIN-SUFFIX,mythicentertainment.net
 DOMAIN-SUFFIX,mythicgames.com
-DOMAIN-SUFFIX,n0vadesktop.com
 DOMAIN-SUFFIX,namemc.com
 DOMAIN-SUFFIX,needforspeed.com
 DOMAIN-SUFFIX,needforspeedboost.com
@@ -682,7 +678,6 @@ DOMAIN-SUFFIX,spyjinx.com
 DOMAIN-SUFFIX,spyrothedragon.com
 DOMAIN-SUFFIX,squadbusters.com
 DOMAIN-SUFFIX,ssx3.com
-DOMAIN-SUFFIX,st.dl.bscstorage.net
 DOMAIN-SUFFIX,st.dl.pinyuncloud.com
 DOMAIN-SUFFIX,star-conflict.com
 DOMAIN-SUFFIX,starcraft.com
@@ -855,3 +850,6 @@ DOMAIN-SUFFIX,zyngaplayersupport.com
 DOMAIN-SUFFIX,zyngapoker.com
 DOMAIN-SUFFIX,xn--mts47c3w9b1qr.net
 DOMAIN-SUFFIX,msgamestudios.com
+DOMAIN-SUFFIX,epicgames-download1.akamaized.net
+DOMAIN-SUFFIX,epicgames.com.edgesuite.net
+DOMAIN-SUFFIX,epicgames.com.cn
