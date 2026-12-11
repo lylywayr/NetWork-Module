@@ -14,6 +14,7 @@ BASE = ("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/"
 # 本仓清单名 -> 上游 Clash 规则名
 MAP = {
     "Telegram": "Telegram",
+    "Twitter": "Twitter",
     "Apple": "Apple",
     "YouTube": "YouTube",
     "Netflix": "Netflix",
@@ -29,7 +30,7 @@ MAP = {
 }
 
 # 低于这个条数就判定异常，不覆盖旧文件
-MIN_RULES = {"AIGC": 20, "Gemini": 5, "TikTok": 5, "Telegram": 5, "GitHub": 20}
+MIN_RULES = {"AIGC": 20, "Gemini": 5, "TikTok": 5, "Telegram": 5, "GitHub": 20, "Twitter": 10}
 
 UA = "Mozilla/5.0 (compatible; NetWork-Module build)"
 
