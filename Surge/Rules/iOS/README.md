@@ -34,6 +34,7 @@
 | `Netflix.list` | 奈飞影厅 |
 | `Telegram.list` | 电报信息 |
 | `TikTok.list` | 抖音国际 |
+| `Twitter.list` | 推特 / X |
 | `YouTube.list` | 油管影音 |
 
 ## 引用
