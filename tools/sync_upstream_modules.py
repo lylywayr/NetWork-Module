@@ -113,6 +113,19 @@ MODULES += [
     },
 
     {
+        "id": "xingxing-checkin",
+        "dir": "Surge/模块-星星充电签到",
+        "slug": "xxcd",
+        "repo": "ZenmoFeiShi/Qx",
+        "local_sg": "星星充电签到.sgmodule",
+        "category": "签到任务",
+        "note": "星星充电每日签到与任务（脚本来自 TG@ZenMoFiShi，已适配 Surge，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/XXCD.js",
+        ],
+    },
+
+    {
         "id": "bodian-unlock",
         "dir": "Surge/模块-波点音乐解锁",
         "slug": "bodian",
