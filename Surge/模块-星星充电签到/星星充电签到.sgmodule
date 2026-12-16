@@ -1,0 +1,25 @@
+#!name=星星充电签到
+#!desc=打开星星充电小程序进入「星积分」页自动抓取登录凭据（CK），每天定时完成签到、领取充电奖励与任务积分。脚本来自 ZenMoFeiShi/Qx（TG@ZenMoFiShi），已适配 Surge 接口。
+#!author=TG@ZenMoFiShi（原版脚本）/ lylywayr（Surge 适配）
+#!category=签到任务
+#!arguments=CronExp:50 8 * * *,Capture:1
+#!arguments-desc=CronExp：每日定时执行时间（五段 Cron：分 时 日 月 周），默认 50 8 * * *，即每天 08:50\n\nCapture：1=打开星星充电小程序进入「星积分」页时自动抓取并保存登录凭据（CK）；0=关闭抓取，只用已保存的凭据定时执行
+
+# ============================================================
+# 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接，无需手动拷贝脚本。
+# 用法：
+# 1. 首次使用：打开星星充电小程序并进入「星积分」页面，经过 gateway.starcharge.com /
+#    gateway.sccncdn.com 的 /apph5/ 请求会触发抓取，把 Authorization（CK）保存在本机
+#    $persistentStore，并弹「登录凭据获取成功」通知。
+# 2. 之后每天按 CronExp 定时签到、领取充电奖励与任务积分，结果用通知回报。
+# 3. CK 过期时通知会提示，重新打开小程序进入「星积分」页即可自动更新 CK。
+# ============================================================
+
+[MITM]
+hostname = %APPEND% gateway.starcharge.com, gateway.sccncdn.com
+
+[Script]
+# 抓登录凭据：只读请求头，不修改、不放行拦截任何流量。
+星星充电获取凭据 = type=http-request, pattern=^https:\/\/gateway\.(sccncdn\.com|starcharge\.com)\/apph5\/.*, requires-body=0, max-size=0, argument="Capture={{{Capture}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E6%98%9F%E6%98%9F%E5%85%85%E7%94%B5%E7%AD%BE%E5%88%B0/%E6%98%9F%E6%98%9F%E5%85%85%E7%94%B5%E7%AD%BE%E5%88%B0.js, script-update-interval=3600
+# 定时任务：签到 + 规则奖励 + 任务领取。
+星星充电签到 = type=cron, cronexp="{{{CronExp}}}", wake-system=1, timeout=120, argument="Capture={{{Capture}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E6%98%9F%E6%98%9F%E5%85%85%E7%94%B5%E7%AD%BE%E5%88%B0/%E6%98%9F%E6%98%9F%E5%85%85%E7%94%B5%E7%AD%BE%E5%88%B0.js, script-update-interval=3600
