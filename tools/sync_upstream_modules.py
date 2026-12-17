@@ -230,6 +230,18 @@ MODULES += [
         "category": "签到任务",
         "note": "百度贴吧每日自动签到",
     },
+    {
+        "id": "telegram-ip-opt",
+        "dir": "Surge/模块-Telegram优选IP",
+        "slug": "tgip",
+        "repo": "Repcz/Tool",
+        "local_sg": "Telegram优选IP.sgmodule",
+        "category": "工具面板",
+        "note": "Telegram 优选 IP：将 DC5 劣化 IP 重写到同 DC 优选 IP（上游 Repcz/Tool，镜像 BOBOLAOSHIV587/Rules）",
+        "watch": [
+            "https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/FuckTelegram/FKTG.sgmodule",
+        ],
+    },
 ]
 
 
