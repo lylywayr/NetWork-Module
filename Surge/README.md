@@ -78,6 +78,7 @@
 - `模块-PingMe签到`
 - `模块-SubStore`
 - `模块-Talkatone分流`
+- `模块-Telegram优选IP`
 - `模块-Telegram跳转修复`
 - `模块-Telegram转Swiftgram`
 - `模块-Telegram转Turrit`
