@@ -1,6 +1,7 @@
 //2026/12/20  00:40
 // Surge 适配：ly****yr（NetWork-Module）。改动：$task.fetch → $httpClient（Promise 封装），
-//   $prefs → $persistentStore，$notify → $notification.post，新增 Capture 开关参数。
+//   $prefs → $persistentStore，$notify → $notification.post，新增 Capture 开关参数；
+//   抓到的候选 CK 先调 initData 校验（isLoad=true 才保存），未登录/访客 token 不覆盖有效 CK。
 /*
 @Name：美的服务签到（自动获取与刷新 CK）
 @Author：TG@ZenMoFiShi
@@ -101,53 +102,123 @@ function mdAuthFail(json) {
     return code === "40302" || code === "401" || /登录.*(过期|失效)|未登录|重新登录|请登录/.test(msg);
 }
 
-function mdCaptureLogin() {
+function mdVerifyToken(token, openId, cb) {
+    if (!token || token.length < 16) { cb(false, "token 太短"); return; }
+    const headers = {
+        "Content-Type": "application/json",
+        "apikey": MD_APIKEY,
+        "ucAccessToken": token,
+        "userKey": token,
+        "appId": MD_APPID,
+        "appsecret": MD_APPSECRET,
+        "miniAppVersion": MD_MINI_VERSION,
+        "Referer": "https://servicewechat.com/" + MD_WX_APPID + "/588/page-frame.html",
+        "User-Agent": MD_UA
+    };
+    const body = JSON.stringify({
+        restParams: {
+            actvId: MD_ACTV_ID, rootCode: MD_ROOT_CODE, appCode: MD_APP_CODE,
+            userType: 1, templateId: MD_TEMPLATE_ID, channelId: MD_CHANNEL_ID,
+            wasLogin: true, openId: openId || ""
+        }
+    });
+    let settled = false;
+    const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cb(false, "校验超时");
+    }, 3000);
+    $httpClient.post({ url: MD_INIT_URL, headers: headers, body: body, timeout: 3, "auto-cookie": false }, (error, response, data) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (error) { cb(false, "校验请求失败：" + mdError(error)); return; }
+        let json = null;
+        try { json = JSON.parse(data === undefined || data === null ? "" : String(data)); } catch (e) { json = null; }
+        if (!json || mdCode(json) !== "000000") {
+            cb(false, "校验返回 " + (mdCode(json) || "空") + " " + mdMsg(json));
+            return;
+        }
+        const info = mdParseInit(json);
+        if (!info.isLoad) { cb(false, "未登录（isLoad=false）"); return; }
+        cb(true, "已登录（积分 " + info.total + "，已签到 " + info.days + " 天）");
+    });
+}
+
+function mdCaptureLogin(done) {
+    done = typeof done === "function" ? done : function () {};
     const url = String(($request && $request.url) || ($response && $response.url) || "");
-    if (url && url.indexOf("/app/login/wx/mini/getLoginInfo.do") < 0) return;
+    if (url && url.indexOf("/app/login/wx/mini/getLoginInfo.do") < 0) { done(); return; }
     const raw = $response && typeof $response.body === "string" ? $response.body : "";
-    if (!raw) return;
+    if (!raw) { done(); return; }
     const json = mdJson(raw);
     const data = (json && json.data) || {};
     const token = String(data.ucAccessToken || "").trim();
-    if (!token) return;
+    if (!token) { done(); return; }
     const st = mdLoad();
     const old = String(st.token || "");
+    const next = {
+        token: token,
+        openId: data.openId ? String(data.openId) : (st.openId || ""),
+        unionId: data.unionId ? String(data.unionId) : (st.unionId || ""),
+        uid: data.uid ? String(data.uid) : (st.uid || ""),
+        c4aUid: data.c4aUid ? String(data.c4aUid) : (st.c4aUid || ""),
+        sukey: data.sukey ? String(data.sukey) : (st.sukey || ""),
+        refreshToken: data.ucRefreshToken ? String(data.ucRefreshToken) : (st.refreshToken || "")
+    };
     const expRaw = Number(data.ucAccessTokenExpireTime);
-    st.token = token;
-    if (data.openId) st.openId = String(data.openId);
-    if (data.unionId) st.unionId = String(data.unionId);
-    if (data.uid) st.uid = String(data.uid);
-    if (data.c4aUid) st.c4aUid = String(data.c4aUid);
-    if (data.sukey) st.sukey = String(data.sukey);
-    if (data.ucRefreshToken) st.refreshToken = String(data.ucRefreshToken);
+    if (isFinite(expRaw) && expRaw > 0) next.expireAt = expRaw > 1e12 ? expRaw : expRaw * 1000;
     if (data.ucRefreshTokenExpireTime) {
         const rexp = Number(data.ucRefreshTokenExpireTime);
-        if (isFinite(rexp) && rexp > 0) st.refreshExpireAt = rexp > 1e12 ? rexp : rexp * 1000;
+        if (isFinite(rexp) && rexp > 0) next.refreshExpireAt = rexp > 1e12 ? rexp : rexp * 1000;
     }
-    if (isFinite(expRaw) && expRaw > 0) st.expireAt = expRaw > 1e12 ? expRaw : expRaw * 1000;
-    st.updatedAt = Date.now();
-    mdSave(st);
-    if (token !== old) {
-        mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位）");
+    if (token === old) {
+        // 同一个 token：只刷新附属字段，不重新校验
+        Object.keys(next).forEach(k => { if (k !== "token") st[k] = next[k]; });
+        st.updatedAt = Date.now();
+        mdSave(st);
+        done();
+        return;
+    }
+    mdVerifyToken(token, next.openId, (ok, why) => {
+        if (!ok) {
+            mdLog("候选 CK 被忽略（" + why + "），保留原有 CK");
+            done();
+            return;
+        }
+        Object.keys(next).forEach(k => { st[k] = next[k]; });
+        st.updatedAt = Date.now();
+        mdSave(st);
+        mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位，" + why + "）");
         if (!old) mdNotify("CK 获取成功", "登录态已保存，每日自动签到");
-    }
+        done();
+    });
 }
 
-function mdCaptureRequest(req) {
+function mdCaptureRequest(req, done) {
+    done = typeof done === "function" ? done : function () {};
     const url = String((req && req.url) || "");
-    if (!/^https?:\/\/(?:mcsp|mcsp-api)\.midea\.com\//i.test(url)) return;
+    if (!/^https?:\/\/(?:mcsp|mcsp-api)\.midea\.com\//i.test(url)) { done(); return; }
     const headers = (req && req.headers) || {};
     const token = (mdHeader(headers, "ucAccessToken") || mdHeader(headers, "userKey")).trim();
-    if (!token || token.length < 16) return;
+    if (!token || token.length < 16) { done(); return; }
     const st = mdLoad();
-    if (token === st.token) return;
+    if (token === st.token) { done(); return; }
     const old = String(st.token || "");
-    st.token = token;
-    st.updatedAt = Date.now();
-    st.expireAt = 0;
-    mdSave(st);
-    mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位）");
-    if (!old) mdNotify("CK 获取成功", "登录态已保存，每日自动签到");
+    mdVerifyToken(token, st.openId || "", (ok, why) => {
+        if (!ok) {
+            mdLog("请求头候选 CK 被忽略（" + why + "）");
+            done();
+            return;
+        }
+        st.token = token;
+        st.updatedAt = Date.now();
+        st.expireAt = 0;
+        mdSave(st);
+        mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位，" + why + "）");
+        if (!old) mdNotify("CK 获取成功", "登录态已保存，每日自动签到");
+        done();
+    });
 }
 
 function mdPost(url, payload, st) {
@@ -411,15 +482,17 @@ function mdArgBool(name, def) {
 }
 
 if (typeof $response !== "undefined" && $response) {
-    if (mdArgBool("Capture", true)) {
-        try { mdCaptureLogin(); } catch (e) { mdLog("登录响应保存失败：" + mdError(e)); }
+    if (!mdArgBool("Capture", true)) { $done({}); }
+    else {
+        try { mdCaptureLogin(() => $done({})); }
+        catch (e) { mdLog("登录响应保存失败：" + mdError(e)); $done({}); }
     }
-    $done({});
 } else if (typeof $request !== "undefined" && $request) {
-    if (mdArgBool("Capture", true)) {
-        try { mdCaptureRequest($request); } catch (e) { mdLog("请求保存失败：" + mdError(e)); }
+    if (!mdArgBool("Capture", true)) { $done({}); }
+    else {
+        try { mdCaptureRequest($request, () => $done({})); }
+        catch (e) { mdLog("请求保存失败：" + mdError(e)); $done({}); }
     }
-    $done({});
 } else if (typeof $httpClient !== "undefined" && $httpClient) {
     mdTask().catch(e => {
         mdLog("任务异常：" + mdError(e));

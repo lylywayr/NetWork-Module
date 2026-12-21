@@ -28,7 +28,8 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 上游脚本：https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js（同步版本：v1.0.1（midea.js 2026-12-20，commit dd03301））
 - 许可证：未声明
 - 上游原版模块与其使用的脚本保存在本目录 `上游/`，未做修改，用于比对与溯源（清单与校验值见 `上游/README.md`）
-- 本仓库改动：QX → Surge 接口适配（`$task.fetch` → `$httpClient` 回调的 Promise 封装、`$prefs` → `$persistentStore`、`$notify` → `$notification.post`、新增 `Capture` 开关参数）；模块本体为本仓自建。签到/抓取业务逻辑未改。
+- 本仓库改动：QX → Surge 接口适配（`$task.fetch` → `$httpClient` 回调的 Promise 封装、`$prefs` → `$persistentStore`、`$notify` → `$notification.post`、新增 `Capture` 开关参数）；模块本体为本仓自建。美的抓取逻辑增强：抓到的候选 CK 先调 initData 校验，只有返回 `isLoad=true`（真实登录态）才写入 `$persistentStore`，未登录/访客 token 直接丢弃，避免覆盖已保存的有效 CK（实测访客 token 的 initData 返回 `isLoad=false`，有效 token 返回 `isLoad=true` 且带积分/天数）。签到业务逻辑未改。
 
 ## 维护记录
 - 2026-12-21：新建。从 ZenmoFeiShi/Qx 上游 `midea.js` 适配 Surge 并制作模块，首次收录上游快照并记录 sha256 基线。
+- 2026-12-21：抓取改为「校验后保存」——候选 CK 先调 initData，只有 isLoad=true 才写入（修复抓到未登录访客 token 的问题）；抓取脚本 timeout 提到 10 秒。
