@@ -1,0 +1,19 @@
+#!name=咪咕视频解锁
+#!desc=咪咕视频解锁会员画质：改写播放接口参数并注入会员请求头与 Cookie（force rateType=4 / 4K / HDR / 杜比）。脚本来自 ZenmoFeiShi/Qx（怎么肥事）。
+#!author=怎么肥事（原版脚本）/ ly****yr（Surge 适配）
+#!category=解锁增强
+
+# ============================================================
+# 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接，无需手动拷贝脚本。
+# 用法：
+# 1. 首次使用：安装模块并打开 MITM 开关，打开对应 App 播放视频即生效。
+# 2. 脚本只改写请求头/URL，不改动 App 本体。
+# ============================================================
+
+[MITM]
+hostname = %APPEND% *.miguvideo.com, *.migu.cn
+
+[Script]
+# 两条 http-request 正则（miguvideo.com 播放/接口子域 + migu.cn 账号子域）
+咪咕视频解锁 = type=http-request, pattern=^https?:\/\/(play|play-pre|v|v[0-9]?-sc|vmesh|app-sc|vms-sc|display(-sc)?|common-sc|program-sc|d[0-9]-sc|fs-sc|fsdv-sc|mp-user|recommend-dy|chat|chat-wx|public-deliver[0-9]?|public-operbiz[0-9]?|public-img)\.miguvideo\.com\/.+, requires-body=0, max-size=0, script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81/%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81.js, script-update-interval=3600
+咪咕视频解锁-2 = type=http-request, pattern=^https?:\/\/(passport|uem|push|jadeite|jadeiteapp|hound|feedback|rcsdk)\.migu\.cn\/.+, requires-body=0, max-size=0, script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81/%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81.js, script-update-interval=3600

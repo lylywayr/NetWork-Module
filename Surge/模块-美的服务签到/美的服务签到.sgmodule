@@ -1,0 +1,28 @@
+#!name=美的服务签到
+#!desc=打开美的服务微信小程序自动抓取并刷新登录凭据（CK），每天定时完成美的服务签到。脚本来自 ZenmoFeiShi/Qx（TG@ZenMoFiShi），已适配 Surge 接口。
+#!author=TG@ZenMoFiShi（原版脚本）/ ly****yr（Surge 适配）
+#!category=签到任务
+#!arguments=CronExp:10 9 * * *,Capture:1
+#!arguments-desc=CronExp：每日定时执行时间（五段 Cron：分 时 日 月 周），默认 10 9 * * *
+
+Capture：1=打开 App/小程序时自动抓取并保存登录凭据（CK）；0=关闭抓取，只用已保存的凭据定时执行
+
+# ============================================================
+# 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接，无需手动拷贝脚本。
+# 用法：
+# 1. 首次使用：打开对应 App / 小程序并登录，经过 MITM 域名的请求会触发抓取，
+#    把登录凭据保存在本机 $persistentStore，并弹「登录凭据获取成功」通知。
+# 2. 之后每天按 CronExp 定时执行，结果用通知回报。
+# 3. 凭据过期时通知会提示，重新打开 App / 小程序即可自动更新 CK。
+# ============================================================
+
+[MITM]
+hostname = %APPEND% mcsp.midea.com, mcsp-api.midea.com
+
+[Script]
+# getLoginInfo.do 走 http-response（requires-body）抓 ucAccessToken；其余两条走 http-request 抓请求头 ucAccessToken
+美的服务获取登录响应 = type=http-response, pattern=^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do, requires-body=1, max-size=1048576, argument="Capture={{Capture}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0.js, script-update-interval=3600
+美的服务获取凭据 = type=http-request, pattern=^https:\/\/mcsp\.midea\.com\/api\/, requires-body=0, max-size=0, argument="Capture={{Capture}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0.js, script-update-interval=3600
+美的服务获取凭据-2 = type=http-request, pattern=^https:\/\/mcsp-api\.midea\.com\/api\/, requires-body=0, max-size=0, argument="Capture={{Capture}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0.js, script-update-interval=3600
+# 定时任务：签到
+美的服务签到 = type=cron, cronexp="{{CronExp}}", wake-system=1, timeout=120, argument="Capture={{Capture}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0.js, script-update-interval=3600

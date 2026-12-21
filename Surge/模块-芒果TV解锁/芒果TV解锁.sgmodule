@@ -1,0 +1,18 @@
+#!name=芒果TV解锁
+#!desc=芒果 TV 解锁会员：改写 mobile-stream.api.mgtv.com/v1/video/source 的 ticket 参数为会员票据。脚本来自 ZenmoFeiShi/Qx（怎么肥事）。
+#!author=怎么肥事（原版脚本）/ ly****yr（Surge 适配）
+#!category=解锁增强
+
+# ============================================================
+# 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接，无需手动拷贝脚本。
+# 用法：
+# 1. 首次使用：安装模块并打开 MITM 开关，打开对应 App 播放视频即生效。
+# 2. 脚本只改写请求头/URL，不改动 App 本体。
+# ============================================================
+
+[MITM]
+hostname = %APPEND% mobile-stream.api.mgtv.com
+
+[Script]
+# http-request 替换/追加 ticket 参数
+芒果TV解锁 = type=http-request, pattern=^https?:\/\/mobile-stream\.api\.mgtv\.com\/v1\/video\/source, requires-body=0, max-size=0, script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E8%8A%92%E6%9E%9CTV%E8%A7%A3%E9%94%81/%E8%8A%92%E6%9E%9CTV%E8%A7%A3%E9%94%81.js, script-update-interval=3600
