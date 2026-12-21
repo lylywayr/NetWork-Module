@@ -126,6 +126,62 @@ MODULES += [
     },
 
     {
+        "id": "pdddk-checkin",
+        "dir": "Surge/模块-拼多多签到",
+        "slug": "pdddk",
+        "repo": "ZenmoFeiShi/Qx",
+        "local_sg": "拼多多签到.sgmodule",
+        "category": "签到任务",
+        "note": "拼多多打卡（自动获取 CK，脚本来自 TG@ZenMoFiShi，已适配 Surge，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js",
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/docs/qx/pdddk.snippet",
+        ],
+    },
+
+    {
+        "id": "midea-checkin",
+        "dir": "Surge/模块-美的服务签到",
+        "slug": "midea",
+        "repo": "ZenmoFeiShi/Qx",
+        "local_sg": "美的服务签到.sgmodule",
+        "category": "签到任务",
+        "note": "美的服务签到（自动获取与刷新 CK，脚本来自 TG@ZenMoFiShi，已适配 Surge，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js",
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/docs/qx/midea.snippet",
+        ],
+    },
+
+    {
+        "id": "migu-vip",
+        "dir": "Surge/模块-咪咕视频解锁",
+        "slug": "migu_vip",
+        "repo": "ZenmoFeiShi/Qx",
+        "local_sg": "咪咕视频解锁.sgmodule",
+        "category": "解锁增强",
+        "note": "咪咕视频解锁会员（脚本来自怎么肥事，已适配 Surge，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/migu_vip.js",
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/migu_vip_share.snippet",
+        ],
+    },
+
+    {
+        "id": "mgtv-vip",
+        "dir": "Surge/模块-芒果TV解锁",
+        "slug": "mgtv_vip",
+        "repo": "ZenmoFeiShi/Qx",
+        "local_sg": "芒果TV解锁.sgmodule",
+        "category": "解锁增强",
+        "note": "芒果 TV 解锁会员（脚本来自怎么肥事，已适配 Surge，只探测上游脚本）",
+        "watch": [
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/mgtv_vip.js",
+            "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/mgtv_vip.snippet",
+        ],
+    },
+
+    {
         "id": "bodian-unlock",
         "dir": "Surge/模块-波点音乐解锁",
         "slug": "bodian",
