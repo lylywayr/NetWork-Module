@@ -3,9 +3,7 @@
 #!author=TG@ZenMoFiShi（原版脚本）/ ly****yr（Surge 适配）
 #!category=签到任务
 #!arguments=CronExp:18 8 * * *,Capture:1
-#!arguments-desc=CronExp：每日定时执行时间（五段 Cron：分 时 日 月 周），默认 18 8 * * *
-
-Capture：1=打开 App/小程序时自动抓取并保存登录凭据（CK）；0=关闭抓取，只用已保存的凭据定时执行
+#!arguments-desc=CronExp：每日定时执行时间（五段 Cron：分 时 日 月 周），默认 18 8 * * *\n\nCapture：1=打开 App/小程序时自动抓取并保存登录凭据（CK）；0=关闭抓取，只用已保存的凭据定时执行
 
 # ============================================================
 # 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接，无需手动拷贝脚本。
