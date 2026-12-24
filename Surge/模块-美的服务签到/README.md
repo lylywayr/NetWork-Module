@@ -25,10 +25,11 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 类型：二改
 - 上游仓库：ZenmoFeiShi/Qx（TG@ZenMoFiShi）
 - 上游模块（原链接）：https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/docs/qx/midea.snippet
-- 上游脚本：https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js（同步版本：v1.0.1（midea.js 2026-12-20，commit dd03301））
+- 上游脚本：https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js（同步版本：v1.0.2（midea.js 2026-12-22，commit 279c6db312））
 - 许可证：未声明
 - 上游原版模块与其使用的脚本保存在本目录 `上游/`，未做修改，用于比对与溯源（清单与校验值见 `上游/README.md`）
 - 本仓库改动：QX → Surge 接口适配（`$task.fetch` → `$httpClient` 回调的 Promise 封装、`$prefs` → `$persistentStore`、`$notify` → `$notification.post`、新增 `Capture` 开关参数）；模块本体为本仓自建。签到/抓取业务逻辑未改。
 
 ## 维护记录
 - 2026-12-21：新建。从 ZenmoFeiShi/Qx 上游 `midea.js` 适配 Surge 并制作模块，首次收录上游快照并记录 sha256 基线。
+- 2026-12-24：跟进上游 1.0.2（commit 279c6db312）——修复 `signStatus=1` 误判已签到导致今日不签到的问题（改为 `signStatus === "3"` 才算已签到），签到后复查积分最多重试 3 次；同步更新上游快照。
