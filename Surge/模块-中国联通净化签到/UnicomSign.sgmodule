@@ -1,4 +1,4 @@
-#!name=中国联通 · 净化与签到
+#!name=中国联通 · 净化与签到（每日任务增强）
 #!desc=中国联通 App 去广告净化 + 签到/每日任务/抽奖/话费券兑换自动化，内置净化开关与签到账号管理面板
 #!category=签到任务
 #!arguments=EnableSign:true,SignCapture:true,AutoTask:true,AutoLottery:true,AutoExchange:true,HideNearbyTab:true,HideHomeTabs:true,HideHomeFeed:true,HideReminder:false,HideMyDevice:true,HideMyPoints:true,HideMyWallet:true,HideMyGrid:true
