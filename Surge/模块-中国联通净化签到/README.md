@@ -1,0 +1,46 @@
+# 中国联通净化签到
+
+## 说明
+
+  - 每日签到（`signin/daySign`）+ 月签有礼领取；
+  - 每日任务：`task/taskList`（type=0/1）的浏览类任务（taskType 5/3）自动 `task/completeTask` 并 `task/getTaskReward` 领话费红包（视频类 1/9、第三方 App 类 8 无法接口完成，自动跳过）；
+  - 月签抽奖：`monthSign/msLottery` → `msLotteryResult`；
+  - 大转盘抽奖：`lottery/lottery` → `lotteryResult`（消耗话费红包值，服务端 `lotteryCount` 限每日 ≤3 次；未开始 / 余额不足自动跳过）；
+  - 兑换页任务：`exchangePage/getTasks` → `completeTask` / `taskReward`；
+  - 话费抵扣券兑换：`new_convert/prizeList` 出现「抢兑中」场次且话费红包余额够时，自动兑换最便宜的一张（每天最多一次）；
+  - 浮窗任务：`floatingTask/accomplishFloatingTask` → 可领奖时 `getFloatingPrize`；
+  - 登录态自动续期：抓到 `loginxx.10010.com/mobileService/onLine.htm` 后每次运行刷新 token。
+
+## 文件
+- `UnicomSign.sgmodule` — 模块入口
+- `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.0.0）
+
+## 安装
+- Surge：导入 [UnicomSign.sgmodule](https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E5%87%80%E5%8C%96%E7%AD%BE%E5%88%B0/UnicomSign.sgmodule)
+
+```text
+https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E5%87%80%E5%8C%96%E7%AD%BE%E5%88%B0/UnicomSign.sgmodule
+```
+
+## 参数
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `EnableSign` | `true` | 每日签到总开关 |
+| `SignCapture` | `true` | 抓取签到凭证（Cookie / onLine 续期凭证）；抓完所有账号后可关闭 |
+| `AutoTask` | `true` | 每日任务（浏览任务+领奖）、兑换页任务、浮窗任务 |
+| `AutoLottery` | `true` | 月签抽奖 + 大转盘抽奖 |
+| `AutoExchange` | `true` | 话费红包余额够且正在抢兑时自动兑换话费抵扣券 |
+| `HideNearbyTab` | `true` | 隐藏首页「附近 闪送」 |
+| `HideHomeTabs` | `true` | 隐藏首页购物频道栏 |
+| `HideHomeFeed` | `true` | 隐藏首页底部推荐流与兜底卡片 |
+| `HideReminder` | `false` | 隐藏首页全部服务提醒（默认保留真实流量余量提醒） |
+| `HideMyDevice` | `true` | 隐藏「我的」页「我的设备」卡片 |
+| `HideMyPoints` | `true` | 隐藏「我的」页「到期积分」卡片 |
+| `HideMyWallet` | `true` | 隐藏「我的」页「我的钱包」卡片 |
+| `HideMyGrid` | `true` | 隐藏「我的」页底部两排推广图标 |
+
+## 来源
+- 许可证：未声明
+- 本仓库改动：`unicom_sign.js` 由 v1.0.6 扩展到 v2.0.0——新增每日任务完成+领奖、月签抽奖、大转盘抽奖、兑换页任务、话费抵扣券兑换、浮窗任务，新增 `AutoTask` / `AutoLottery` / `AutoExchange` 参数；`unicom-ad-clean.js` 未改；模块 `script-path` 改指本仓 raw。
+
+## 维护记录
