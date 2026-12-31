@@ -1,5 +1,5 @@
 /*
- * 中国联通签到 + 每日任务脚本 (Surge) v2.2.0
+ * 中国联通签到 + 每日任务脚本 (Surge) v2.3.0
  * 功能：
  *  - 多账号自动抓取与去重，通知仅展示「账号 1 / 账号 2」保护隐私
  *  - 抓取 loginxx.10010.com/mobileService/onLine.htm 自动续期登录态
@@ -14,6 +14,7 @@
  *  - 与「中国联通 · 净化与签到」App 内「净化设置」面板联动开关与清空账号
  *  - v2.2.0：每个活动独立开关（EnableSign / EnableSignDouble / EnableMonthGift / EnableTask / EnableExchangeTask / EnableFloatingTask / EnableMonthLottery / EnableBigWheel / EnableExchange），可在 App 内「福利中心」面板切换
  *  - v2.2.0：每次运行写入 UNICOM_SIGN_STATE（今日签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录），供「福利中心」面板展示
+ *  - v2.3.0：支持账号级停用（UNICOM_SIGN_ACCOUNTS 里 enabled=false 的账号跳过执行）；UNICOM_SIGN_STATE 补充 enabled / notes / updatedAt，停用账号沿用上次状态
  */
 
 const ACCOUNTS_KEY = "UNICOM_SIGN_ACCOUNTS_V1";
@@ -374,6 +375,7 @@ function handleCapture(cfg) {
       tokenUid: "",
       deviceCode: "",
       cookie: "",
+      enabled: true,
       webUA: DEFAULT_WEB_UA,
       appUA: DEFAULT_APP_UA,
       onlineBody: "",
@@ -1101,9 +1103,16 @@ const CAPTURE_URL_RE =
     return $done();
   }
 
-  console.log(`[中国联通签到] 开始执行，共 ${accounts.length} 个账号`);
+  const enabledCount = accounts.filter((a) => a.enabled !== false).length;
+  console.log(`[中国联通签到] 开始执行，共 ${accounts.length} 个账号（启用 ${enabledCount}）`);
   const lines = [];
   for (let i = 0; i < accounts.length; i++) {
+    if (accounts[i].enabled === false) {
+      const skipLine = `账号 ${i + 1}：已停用（跳过）`;
+      lines.push(skipLine);
+      console.log(skipLine);
+      continue;
+    }
     try {
       const line = await runAccount(accounts[i], i, cfg);
       lines.push(line);
@@ -1124,20 +1133,45 @@ const CAPTURE_URL_RE =
     const records = prev && Array.isArray(prev.records) ? prev.records.slice() : [];
     const now = Date.now();
     const accountsOut = [];
+    const prevAccounts = prev && Array.isArray(prev.accounts) ? prev.accounts : [];
+    const prevByMobile = {};
+    for (let pi = 0; pi < prevAccounts.length; pi++) {
+      const pa = prevAccounts[pi];
+      if (isPlainObj(pa) && pa.mobile) prevByMobile[String(pa.mobile)] = pa;
+    }
     for (let i = 0; i < accounts.length; i++) {
-      const r = accounts[i]._report;
-      if (!r) continue;
-      accountsOut.push({
-        mobile: accounts[i].mobile || "",
-        todaySigned: !!r.todaySigned,
-        streak: r.streak,
-        hongbao: r.hongbao,
-        jifen: r.jifen,
-      });
-      for (let j = 0; j < r.notes.length; j++) {
-        const t = String(r.notes[j] || "");
-        if (/^(今日已签|连签|红包|积分)/.test(t)) continue;
-        records.push({ ts: now, mobile: accounts[i].mobile || "", text: t });
+      const acc = accounts[i];
+      const r = acc._report;
+      const enabled = acc.enabled !== false;
+      if (r) {
+        accountsOut.push({
+          mobile: acc.mobile || "",
+          enabled: enabled,
+          todaySigned: !!r.todaySigned,
+          streak: r.streak,
+          hongbao: r.hongbao,
+          jifen: r.jifen,
+          notes: (r.notes || []).slice(),
+          updatedAt: now,
+        });
+        for (let j = 0; j < r.notes.length; j++) {
+          const t = String(r.notes[j] || "");
+          if (/^(今日已签|连签|红包|积分)/.test(t)) continue;
+          records.push({ ts: now, mobile: acc.mobile || "", text: t });
+        }
+      } else {
+        const pa = prevByMobile[String(acc.mobile || "")] || {};
+        accountsOut.push({
+          mobile: acc.mobile || "",
+          enabled: enabled,
+          todaySigned: pa.todaySigned === undefined ? null : pa.todaySigned,
+          streak: pa.streak || "",
+          hongbao: pa.hongbao === undefined ? null : pa.hongbao,
+          jifen: pa.jifen === undefined ? null : pa.jifen,
+          notes: Array.isArray(pa.notes) ? pa.notes : [],
+          updatedAt: pa.updatedAt || 0,
+          skipped: true,
+        });
       }
     }
     const state = {

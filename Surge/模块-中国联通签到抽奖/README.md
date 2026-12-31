@@ -12,17 +12,19 @@
   - 浮窗任务：`floatingTask/accomplishFloatingTask` → 可领奖时 `getFloatingPrize`；
   - 登录态自动续期：抓到 `loginxx.10010.com/mobileService/onLine.htm` 后每次运行刷新 token。
   - 每个活动独立开关（`EnableSignDouble` / `EnableMonthGift` / `EnableMonthLottery` / `EnableBigWheel` / `EnableExchangeTask` / `EnableFloatingTask` 等），每次运行把结果写入 `UNICOM_SIGN_STATE`。
-- **福利中心面板**（`unicom_welfare.js` 本仓 v1.0.0）：App 内「我的 → 我的订单旁 → 福利中心」：
+- **福利中心面板**（`unicom_welfare.js` 本仓 v1.1.0）：App 内「我的 → 我的订单旁 → 福利中心」：
   - 今日签到情况（已签/未签、连签天数、话费红包、积分、最近执行时间）；
-  - 各活动独立开关（自动签到 / 签到翻倍 / 月签有礼 / 每日任务 / 兑换页任务 / 浮窗任务 / 月签抽奖 / 大转盘 / 话费券兑换 / 抓取签到凭证）；
+  - 账号管理：每个已保存账号单独启用 / 停用（停用后该账号不参与自动签到/任务/抽奖，凭证保留）；
+  - 各活动独立开关（自动签到 / 签到翻倍 / 月签有礼 / 每日任务 / 兑换页任务 / 浮窗任务 / 月签抽奖 / 大转盘 / 话费券兑换 / 抓取签到凭证），每项附接口与规则说明；
+  - 今日执行明细（每个账号本次签到/任务/抽奖结果）；
   - 领取记录 / 获奖记录（最近 40 条）；
   - 已保存签到账号数 + 清空账号；
   - 未接入自动的活动说明（福利月月冲、通通乡村、积分商城）。
 
 ## 文件
 - `中国联通签到抽奖.sgmodule` — 模块入口
-- `unicom_welfare.js` — 福利中心面板脚本（本仓 v1.0.0，注入「我的」页 + `/unicompure/*` 面板接口）
-- `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.2.0）
+- `unicom_welfare.js` — 福利中心面板脚本（本仓 v1.1.0，注入「我的」页 + `/unicompure/*` 面板接口）
+- `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.3.0）
 
 ## 安装
 - Surge：导入 [中国联通签到抽奖.sgmodule](https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96.sgmodule)
@@ -52,6 +54,7 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 许可证：未声明
 
 ## 维护记录
+- 2026-12-31：福利中心面板 v1.1.0 + `unicom_sign.js` v2.3.0——新增**账号级启用/停用**（面板「账号管理」开关 → `POST /unicompure/account` → 写回 `UNICOM_SIGN_ACCOUNTS[].enabled`，停用账号自动跳过）；`UNICOM_SIGN_STATE` 补充 `enabled` / `notes` / `updatedAt`（停用账号沿用上次状态）；面板补充「今日执行明细」、活动各项接口规则说明；`/unicompure/get` 增加 `accounts` 摘要，接口名单增加 `account`。
 - 2026-12-31：新增「我的 → 福利中心」面板：各活动独立开关（`EnableSignDouble` / `EnableMonthGift` / `EnableMonthLottery` / `EnableBigWheel` / `EnableExchangeTask` / `EnableFloatingTask` 等，可在面板切换，App 内保存优先）；`unicom_sign.js` v2.2.0 按开关逐项执行并把运行结果写入 `UNICOM_SIGN_STATE`（签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录最多 120 条）；新增接口 `/unicompure/get`、`/unicompure/state`。
 - 2026-12-31：主文件名 `UnicomSign.sgmodule` → `中国联通净化签到.sgmodule`（AGENTS §1.4 `<品牌><功能>.sgmodule`）；`#!name` 改为「中国联通 · 净化签到」。（该名称随后于同日改为「中国联通 · 签到抽奖」）
 - 2026-12-30：`unicom_sign.js` v2.1.0——每日任务改用 `type=0/1/2/4` 并解析 `tagList`（实测「随时查询剩余流量」仅 type=2 下发，已成功领 +0.01 元）；`completeTask` 前调用 `m.client.10010.com/taskcallback/topstories/gettaskip` 生成 orderId（32 位随机串）；不再跳过 type 1/9 激励视频等任务，一律尝试 completeTask → getTaskReward；`daySign`/`getContinuous` 返回 `doubleBtn.taskId` 时尝试 `task/bannerAdPlayingLogo` 签到翻倍。
