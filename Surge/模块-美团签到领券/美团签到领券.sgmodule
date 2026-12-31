@@ -1,0 +1,31 @@
+#!name=美团 · 签到领券
+#!desc=美团 App 签到 / 活动 / 领券自动化：红包签到（evolve signpost 重放）、天天神券（签到领豆 / 必中符 / 浏览 30 豆 / 限时抢红包）、小象超市买菜币（签到 / 分享 / 浏览任务 / 3|7 天礼包）、福利社惠省领券（sendCouponWork），并自动抓取登录 token 与各活动上下文；支持「学习」其它活动 POST 请求并每日重放。
+#!category=签到任务
+#!author=自研（基于美团 App 13.1.202 解包分析与 H5 活动接口复核）
+#!arguments=CronExp:5 8 * * *,Tasks:all,Capture:1,Learn:1,Clear:0
+#!arguments-desc=CronExp：每日定时（五段 Cron，默认 5 8 * * *）\n\nTasks：要做的任务，all=全部；也可写 sign,shenquan,mall,fulishe,learn 中的几项（逗号分隔）\n\nCapture：1=打开美团 App / 对应页面时自动抓取登录 token 与活动上下文；0=关闭抓取（已存内容保留，定时任务照常）\n\nLearn：1=同时学习其它活动 POST 请求（最多 16 条，可被 Tasks=learn 重放）；0=关闭学习\n\nClear：改成 1 后在 Surge 脚本页手动运行「美团-状态」，清空本机已抓取的全部内容（换号/重抓用）
+
+# ============================================================
+# 安装：Surge → 模块 → 安装新模块 → 粘贴本文件 raw 链接。
+# 用法：
+#  1. 首次使用打开一次美团 App 的相关页面（抓取登录 token）：
+#     · 我的 → 福利中心 → 领红包 → 点一次「签到」（或 首页 → 红包签到）→ 抓「红包签到请求」
+#     · 外卖 → 天天神券 页 → 抓「天天神券上下文」
+#     · 小象超市 → 买菜币页面 → 抓「买菜币会话」
+#     · 福利社 / 惠省 领券页 → 抓「福利社上下文」
+#  2. 之后每天按 CronExp 自动执行，结果通知回报；凭证过期通知会提示，重开对应页面即自动更新。
+#  3. 在 App 里手动点过的其它活动领取请求（POST）会被「学习」，可用 Tasks=learn 每日重放。
+# ============================================================
+
+[Script]
+# ① 抓取：登录 Cookie / 红包签到请求 / 天天神券 / 买菜币 / 福利社 / 学习活动请求（只读不改包）
+美团-抓取 = type=http-request, pattern="^https://(i\.meituan\.com|i\.waimai\.meituan\.com|media\.meituan\.com|mall\.meituan\.com|market\.waimai\.meituan\.com|promotion\.waimai\.meituan\.com|rights-apigw\.meituan\.com|mediacps\.meituan\.com)/", requires-body=true, max-size=131072, timeout=15, argument="Capture={{{Capture}}}&Learn={{{Learn}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_cookie.js?v=1.0.0, script-update-interval=3600
+
+# ② 定时任务：红包签到 + 天天神券 + 买菜币 + 福利社领券（+ Tasks 里加 learn 时重放学习请求）
+美团-签到任务 = type=cron, cronexp="{{{CronExp}}}", wake-system=true, timeout=300, argument="Tasks={{{Tasks}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_sign.js?v=1.0.0, script-update-interval=3600
+
+# ③ 体检：在 Surge 脚本页长按运行，查看抓取状态与上次运行结果；Clear=1 时先清空
+美团-状态 = type=generic, timeout=30, argument="Status=1&Clear={{{Clear}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_sign.js?v=1.0.0, script-update-interval=3600
+
+[MITM]
+hostname = %APPEND% i.meituan.com, i.waimai.meituan.com, media.meituan.com, mall.meituan.com, market.waimai.meituan.com, promotion.waimai.meituan.com, rights-apigw.meituan.com, mediacps.meituan.com
