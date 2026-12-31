@@ -1,6 +1,6 @@
 /* ============================================================
  * 美团 · 签到领券 —— 「我的」页 H5 卡片入口横幅 + 面板（Surge http-response）
- * 版本 v1.0.0
+ * 版本 v1.0.1
  *
  * 背景：美团 App 的「我的」tab 本身是 MSC 小程序容器（imeituan://www.meituan.com/msc
  *       ?appId=ef65c96fc1f046a9&targetPath=/pages/main-profile/index，本地包渲染，非 H5），
@@ -23,7 +23,7 @@
   var K_LEARNED = "MT_LEARNED";
   var K_STATE = "MT_STATE";
 
-  var INJECT_RE = /^https:\/\/(npay\.meituan\.com\/resource\/|i\.meituan\.com\/awp\/hfe\/block\/index\.html|mall\.meituan\.com\/ssr\/mall-fe-c-ssr\/checkin\/index\.html)/;
+  var INJECT_RE = /^https:\/\/(npay\.meituan\.com\/resource\/|i\.meituan\.com\/awp\/hfe\/block\/index\.html|mall\.meituan\.com\/ssr\/mall-fe-c-ssr\/checkin\/index\.html|market\.waimai\.meituan\.com\/)/;
 
   function rd(k) {
     try {

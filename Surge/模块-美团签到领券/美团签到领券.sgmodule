@@ -27,8 +27,8 @@
 # ③ 体检：在 Surge 脚本页长按运行，查看抓取状态与上次运行结果；Clear=1 时先清空
 美团-状态 = type=generic, timeout=30, argument="Status=1&Clear={{{Clear}}}", script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_sign.js?v=1.0.0, script-update-interval=3600
 
-# ④ 「我的」页 H5 卡片 / cube 楼层 / 买菜币页：注入「美团福利 · 签到领券」入口横幅与状态面板
-美团-面板 = type=http-response, pattern="^https://(npay\.meituan\.com/resource/|i\.meituan\.com/awp/hfe/block/index\.html|mall\.meituan\.com/ssr/mall-fe-c-ssr/checkin/index\.html)", requires-body=true, max-size=262144, timeout=15, script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_panel.js?v=1.0.0, script-update-interval=3600
+# ④ 「我的」页 H5 卡片（会员营销 gundam 卡 / cube 楼层）/ 买菜币页：注入「美团福利 · 签到领券」入口横幅与状态面板
+美团-面板 = type=http-response, pattern="^https://(npay\.meituan\.com/resource/|i\.meituan\.com/awp/hfe/block/index\.html|mall\.meituan\.com/ssr/mall-fe-c-ssr/checkin/index\.html|market\.waimai\.meituan\.com/)", requires-body=true, max-size=262144, timeout=15, script-path=https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_panel.js?v=1.0.1, script-update-interval=3600
 
 [MITM]
 hostname = %APPEND% i.meituan.com, i.waimai.meituan.com, media.meituan.com, mall.meituan.com, market.waimai.meituan.com, promotion.waimai.meituan.com, rights-apigw.meituan.com, mediacps.meituan.com, npay.meituan.com
