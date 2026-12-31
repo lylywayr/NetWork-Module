@@ -25,10 +25,13 @@
   - `learn` 重放 `MT_LEARNED` 里的学习请求。
 - **状态 / 清空（`meituan_sign.js`，`Status=1`）**：在 Surge 脚本页长按「美团-状态」查看：登录 token（脱敏）、各域名 Cookie、四类上下文是否抓到、学习条数、上次运行逐项结果；`Clear=1` 时先清空本机抓取内容。
 
+- **「我的」页入口横幅（`meituan_panel.js` v1.0.0）**：美团 App 的「我的」tab 本身是 MSC 小程序容器（`imeituan://www.meituan.com/msc?appId=ef65c96fc1f046a9&targetPath=/pages/main-profile/index`，本地包渲染，不是 H5，改不了 HTML）；「我的」页里的 H5 卡片楼层可以改：`npay.meituan.com/resource/pay-settings/index.html?scene=mt_mine&cube_id=49415`（支付设置 cube）、`i.meituan.com/awp/hfe/block/index.html?cube_h=...&cube_i=...`（cube 楼层）、`mall.meituan.com/ssr/mall-fe-c-ssr/checkin/index.html`（买菜币页）。脚本往这些 HTML 响应里注入红色横幅「🧧 美团福利 · 签到领券　各任务 ✓/✗」，点开面板看上次运行逐项结果 + 抓取状态（token 脱敏、四类上下文是否抓到、学习条数），「刷新」重载页面、「关闭」收起。数据全部来自本机 $persistentStore。
+
 ## 文件
 - `美团签到领券.sgmodule` — 模块入口
 - `meituan_cookie.js` — 抓取脚本（http-request）
 - `meituan_sign.js` — 定时任务 + 状态（cron / generic）
+- `meituan_panel.js` — 「我的」页 H5 卡片 / cube 楼层 / 买菜币页 入口横幅 + 面板（http-response）
 
 ## 安装
 - Surge：导入 [美团签到领券.sgmodule](https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8.sgmodule)
@@ -90,3 +93,4 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 
 ## 维护记录
 - 2026-12-31：新建。`meituan_cookie.js` v1.0.0（Cookie / 红包签到 / 天天神券 / 买菜币 / 福利社 / 学习抓取）、`meituan_sign.js` v1.0.0（sign / shenquan / mall / fulishe / learn 任务 + 状态 + 清空），`美团签到领券.sgmodule`；Node 模拟 Surge 环境测试 48/48 通过（抓取 13 项、任务 28 项、状态/清空 7 项）。
+- 2026-12-31：新增「我的」页入口横幅 `meituan_panel.js` v1.0.0 + `美团-面板`（http-response，命中 npay 支付设置页 / cube 楼层 / 买菜币页，注入 红色横幅 + 状态面板；MITM 追加 `npay.meituan.com`）。说明：美团「我的」tab 是 MSC 小程序容器（本地包渲染）不是 H5，无法像联通 myinfo12 那样在整页注入；改为在「我的」页的 H5 卡片楼层（cube_id=49415 支付设置 / cube block 页）注入横幅。Node 模拟测试 19/19。
