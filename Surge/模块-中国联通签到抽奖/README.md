@@ -14,7 +14,7 @@
   - 浮窗任务：`floatingTask/accomplishFloatingTask` → 可领奖时 `getFloatingPrize`；
   - 登录态自动续期：抓到 `loginxx.10010.com/mobileService/onLine.htm` 后每次运行刷新 token。
   - 每个活动独立开关（`EnableSignDouble` / `EnableMonthGift` / `EnableMonthLottery` / `EnableBigWheel` / `EnableExchangeTask` / `EnableFloatingTask` 等），每次运行把结果写入 `UNICOM_SIGN_STATE`。
-- **福利中心面板**（`unicom_welfare.js` 本仓 v1.5.0）：入口 =「我的」页顶部红色【福利中心 · 活动面板】横幅（点击直接打开）；面板顶部有说明「按我的地区/账号等信息编写，不保证人人可用、不保证每个活动都出现」：
+- **福利中心面板**（`unicom_welfare.js` 本仓 v1.6.0）：入口 =「我的」页顶部红色【福利中心 · 活动面板】横幅（点击直接打开）；面板顶部有说明「按我的地区/账号等信息编写，不保证人人可用、不保证每个活动都出现」：
   - 今日签到情况（已签/未签、连签天数、话费红包、积分、最近执行时间）；
   - 账号管理：每个已保存账号单独启用 / 停用（停用后该账号不参与自动签到/任务/抽奖，凭证保留）；
   - 各活动独立开关（自动签到 / 签到翻倍 / 月签有礼 / 每日任务 / 兑换页任务 / 浮窗任务 / 月签抽奖 / 大转盘 / 话费券兑换 / 抓取签到凭证）；**每项可点进二级详情页**：活动说明、接口步骤、内部功能子开关（共 24 个：SignDaySign / SignRefreshAfter / SignRenew / SignBalanceQuery / SignDoubleSubmit / MonthGiftClaim / TaskTagList / TaskVideo / TaskActivity / TaskThirdParty / TaskOrderId / TaskAutoClaim / ExchangeTaskComplete / ExchangeTaskClaim / FloatingAccomplish / FloatingClaim / MonthLotteryRetry / BigWheelOnce / ExchangePickCheapest / ExchangeOncePerDay / CaptureOnline / CaptureTelephone / CaptureIntegral / CaptureContinuous）、今日结果；
@@ -26,7 +26,7 @@
 
 ## 文件
 - `中国联通签到抽奖.sgmodule` — 模块入口
-- `unicom_welfare.js` — 福利中心面板脚本（本仓 v1.5.0，注入「我的」页顶部横幅 + `/unicompure/*` 面板接口）
+- `unicom_welfare.js` — 福利中心面板脚本（本仓 v1.6.0，注入「我的」页顶部横幅 + `/unicompure/*` 面板接口）
 - `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.6.0）
 
 ## 安装
@@ -59,6 +59,7 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 许可证：未声明
 
 ## 维护记录
+- 2026-12-31：`unicom_welfare.js` v1.6.0——修复「去反馈」点击无反应：去掉 `target=_blank`（App WebView 不响应），点击时脚本主动 `window.location.href = FEEDBACK_URL` 并顺手复制链接。
 - 2026-12-31：`unicom_sign.js` v2.6.0——新增 `Unicom-Sign-DoubleCapture`（http-response，`signin/daySign` 响应）：把响应里的 `doubleBtn.taskId` 记到 `UNICOM_SIGN_DOUBLE`（当日有效），签到后（含 App 手动签到）自动尝试「签到翻倍」`task/bannerAdPlayingLogo`，成功清除记录、失败原因写入今日执行明细（「签到翻倍未成（xxx）」）。
 - 2026-12-31：`unicom_welfare.js` v1.5.0——面板底部新增「问题反馈」区块：GitHub Issues 链接（`https://github.com/lylywayr/NetWork-Module/issues`），点击跳转反馈。
 - 2026-12-31：`unicom_welfare.js` v1.4.0——入口只保留「我的」页顶部红色横幅（移除「我的订单」旁小瓦片与相关 mount/fallback 代码，横幅被移除后观察器自动补回）；面板顶部新增说明「本脚本是根据我的地区、账号等信息编写的活动脚本，不保证每个人都能用，也不保证每个活动都能正常出现或领取；以联通 App 内活动页面为准」。
