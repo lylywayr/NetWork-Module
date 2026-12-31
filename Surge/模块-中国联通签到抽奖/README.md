@@ -1,7 +1,9 @@
 # 中国联通签到抽奖
 
 ## 说明
+中国联通 App 签到中心自动化 +「我的」页「福利中心」面板（基于中国联通 App 13.3 实机抓包与内置活动 H5 前端代码分析编写）。
 
+- **签到中心自动化**（`unicom_sign.js` 本仓 v2.5.0）：
   - 每日签到（`signin/daySign`）+ 月签有礼领取；
   - 每日任务：`task/taskList`（type=0/1/2/4，含 tagList 标签任务）全部任务自动 `task/completeTask`（带 gettaskip 生成的 orderId）并 `task/getTaskReward` 领话费红包；激励视频（1/9）、活动（3）、第三方 App（8）同样提交尝试；
   - 签到翻倍：后端下发 `doubleBtn.taskId` 时尝试 `task/bannerAdPlayingLogo` 翻倍今日签到奖励；
@@ -52,6 +54,8 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 以上开关均可在 App 内「我的 → 福利中心」面板里切换（App 内保存优先于模块参数）。
 
 ## 来源
+- 类型：自研
+- 说明：基于中国联通 App 13.3 实机抓包（签到中心 / activity.10010.com / act.10010.com）与 App 内置 SigininApp H5 前端代码分析编写。
 - 许可证：未声明
 
 ## 维护记录
@@ -60,6 +64,8 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 2026-12-31：入口醒目化 + 开关实效修正——`unicom_welfare.js` v1.3.0：我的页顶部插入红色渐变横幅「福利中心 · 活动面板」（进入 ›，点击打开面板）；我的订单旁瓦片文字改红加粗并加「福利」红色角标；不再移除 MutationObserver（300ms 防抖，页面重绘后自动补回横幅）。`unicom_sign.js` v2.5.0：`EnableSign` 不再作为全局门（原来关掉签到会连任务/抽奖一起停），改为只控制「今日签到」这一步，关掉后其它开关照常各自执行并备注「自动签到已关闭」；同时从 `DEFAULT_OPTS` 移除无实际用途的旧键 `EnableLottery`。
 - 2026-12-31：福利中心面板 v1.2.0 + `unicom_sign.js` v2.4.0——活动项可点击进入**二级详情页**（返回按钮 + 总开关 + 活动说明 / 步骤 / 内部功能子开关 / 今日结果）；新增 24 个子开关并在 `unicom_sign.js` 逐项生效（SignDaySign 签到提交、SignRefreshAfter 签到后刷新、SignRenew 续期、SignBalanceQuery 查余额、SignDoubleSubmit 翻倍提交、MonthGiftClaim 月签领取、TaskTagList/TaskVideo/TaskActivity/TaskThirdParty/TaskOrderId/TaskAutoClaim 每日任务细分、ExchangeTaskComplete/ExchangeTaskClaim 兑换页任务、FloatingAccomplish/FloatingClaim 浮窗、MonthLotteryRetry 月签抽奖重试、BigWheelOnce 大转盘每天 1 次、ExchangePickCheapest 换最便宜/最大、ExchangeOncePerDay 每天 1 次、CaptureOnline/CaptureTelephone/CaptureIntegral/CaptureContinuous 抓包子开关）。
 - 2026-12-31：福利中心面板 v1.1.0 + `unicom_sign.js` v2.3.0——新增**账号级启用/停用**（面板「账号管理」开关 → `POST /unicompure/account` → 写回 `UNICOM_SIGN_ACCOUNTS[].enabled`，停用账号自动跳过）；`UNICOM_SIGN_STATE` 补充 `enabled` / `notes` / `updatedAt`（停用账号沿用上次状态）；面板补充「今日执行明细」、活动各项接口规则说明；`/unicompure/get` 增加 `accounts` 摘要，接口名单增加 `account`。
+- 2026-12-31：**移除全部去广告/净化内容**——删除 `unicom-ad-clean.js`、`[Rule]` 2 条 REJECT、`[URL Rewrite]` homepopup、`[Map Local]` 4 个图标；目录/文件/模块名改为 `模块-中国联通签到抽奖` / `中国联通签到抽奖.sgmodule` / `中国联通 · 签到抽奖`；新增 `unicom_welfare.js` v1.0.0（福利中心面板 + `/unicompure/*` 接口，含清空账号）；`unicom_sign.js` 不变（v2.2.0）。
 - 2026-12-31：新增「我的 → 福利中心」面板：各活动独立开关（`EnableSignDouble` / `EnableMonthGift` / `EnableMonthLottery` / `EnableBigWheel` / `EnableExchangeTask` / `EnableFloatingTask` 等，可在面板切换，App 内保存优先）；`unicom_sign.js` v2.2.0 按开关逐项执行并把运行结果写入 `UNICOM_SIGN_STATE`（签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录最多 120 条）；新增接口 `/unicompure/get`、`/unicompure/state`。
 - 2026-12-31：主文件名 `UnicomSign.sgmodule` → `中国联通净化签到.sgmodule`（AGENTS §1.4 `<品牌><功能>.sgmodule`）；`#!name` 改为「中国联通 · 净化签到」。（该名称随后于同日改为「中国联通 · 签到抽奖」）
 - 2026-12-30：`unicom_sign.js` v2.1.0——每日任务改用 `type=0/1/2/4` 并解析 `tagList`（实测「随时查询剩余流量」仅 type=2 下发，已成功领 +0.01 元）；`completeTask` 前调用 `m.client.10010.com/taskcallback/topstories/gettaskip` 生成 orderId（32 位随机串）；不再跳过 type 1/9 激励视频等任务，一律尝试 completeTask → getTaskReward；`daySign`/`getContinuous` 返回 `doubleBtn.taskId` 时尝试 `task/bannerAdPlayingLogo` 签到翻倍。
+- 2026-12-30：新建。`unicom_sign.js` v2.0.0：反编译 App 13.3 内置 SigininApp H5 补齐签到中心全部可自动领取接口（任务/抽奖/兑换/浮窗），实测账号任务领取成功。
