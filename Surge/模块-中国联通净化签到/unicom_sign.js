@@ -1,5 +1,5 @@
 /*
- * 中国联通签到 + 每日任务脚本 (Surge) v2.1.0
+ * 中国联通签到 + 每日任务脚本 (Surge) v2.2.0
  * 功能：
  *  - 多账号自动抓取与去重，通知仅展示「账号 1 / 账号 2」保护隐私
  *  - 抓取 loginxx.10010.com/mobileService/onLine.htm 自动续期登录态
@@ -12,10 +12,13 @@
  *  - 话费抵扣券兑换（new_convert/prizeList → convert/prizeConvert，余额足够且抢兑中时）
  *  - 浮窗任务（floatingTask/accomplishFloatingTask → getFloatingPrize）
  *  - 与「中国联通 · 净化与签到」App 内「净化设置」面板联动开关与清空账号
+ *  - v2.2.0：每个活动独立开关（EnableSign / EnableSignDouble / EnableMonthGift / EnableTask / EnableExchangeTask / EnableFloatingTask / EnableMonthLottery / EnableBigWheel / EnableExchange），可在 App 内「福利中心」面板切换
+ *  - v2.2.0：每次运行写入 UNICOM_SIGN_STATE（今日签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录），供「福利中心」面板展示
  */
 
 const ACCOUNTS_KEY = "UNICOM_SIGN_ACCOUNTS_V1";
 const PURE_SETTINGS_KEY = "UNICOM_PURE_SETTINGS";
+const SIGN_STATE_KEY = "UNICOM_SIGN_STATE";
 const SIGNIN_REFERER = "https://img.client.10010.com/SigininApp/index.html";
 const SIGNIN_ORIGIN = "https://img.client.10010.com";
 const DEFAULT_WEB_UA =
@@ -24,6 +27,12 @@ const DEFAULT_APP_UA =
   "ChinaUnicom4.x/13.3 (com.chinaunicom.mobilebusiness; build:77; iOS 18.7) Alamofire/4.7.3 unicom{version:iphone_c@13.0300}";
 
 const NOTIFY_TITLE = "中国联通签到";
+
+function bjTimeText(ms) {
+  const d = new Date(ms + 8 * 3600 * 1000);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+}
 
 function safeParse(str) {
   try {
@@ -46,7 +55,19 @@ function toBool(v) {
 }
 
 function parseArgs(raw) {
-  const opts = { enable: true, capture: true, task: true, lottery: true, exchange: true };
+  const opts = {
+    enable: true,
+    capture: true,
+    task: true,
+    lottery: true,
+    exchange: true,
+    signDouble: true,
+    monthGift: true,
+    monthLottery: true,
+    bigWheel: true,
+    exchangeTask: true,
+    floating: true,
+  };
   if (typeof raw !== "string" || !raw.trim()) return opts;
   raw.split("&").forEach((pair) => {
     const idx = pair.indexOf("=");
@@ -59,6 +80,12 @@ function parseArgs(raw) {
     else if (k === "task" || k === "autotask") opts.task = v;
     else if (k === "lottery" || k === "autolottery") opts.lottery = v;
     else if (k === "exchange" || k === "autoexchange") opts.exchange = v;
+    else if (k === "signdouble" || k === "autosigndouble") opts.signDouble = v;
+    else if (k === "monthgift" || k === "automonthgift") opts.monthGift = v;
+    else if (k === "monthlottery" || k === "automonthlottery") opts.monthLottery = v;
+    else if (k === "bigwheel" || k === "autobigwheel") opts.bigWheel = v;
+    else if (k === "exchangetask" || k === "autoexchangetask") opts.exchangeTask = v;
+    else if (k === "floating" || k === "floatingtask" || k === "autofloatingtask") opts.floating = v;
   });
   return opts;
 }
@@ -70,16 +97,27 @@ function loadConfig() {
     if (raw) {
       const saved = safeParse(raw);
       if (isPlainObj(saved)) {
-        const en = toBool(saved.EnableSign);
-        const cap = toBool(saved.SignCapture);
-        if (en !== null) cfg.enable = en;
-        if (cap !== null) cfg.capture = cap;
-        const tk = toBool(saved.EnableTask);
-        const lt = toBool(saved.EnableLottery);
-        const ex = toBool(saved.EnableExchange);
-        if (tk !== null) cfg.task = tk;
-        if (lt !== null) cfg.lottery = lt;
-        if (ex !== null) cfg.exchange = ex;
+        // 每个活动优先读自己的开关（EnableXxx），没存过则回退到粗粒度开关（EnableTask / EnableLottery）
+        const setIf = (keys, field) => {
+          for (let i = 0; i < keys.length; i++) {
+            const b = toBool(saved[keys[i]]);
+            if (b !== null) {
+              cfg[field] = b;
+              return;
+            }
+          }
+        };
+        setIf(["EnableSign"], "enable");
+        setIf(["SignCapture"], "capture");
+        setIf(["EnableTask"], "task");
+        setIf(["EnableLottery"], "lottery");
+        setIf(["EnableExchange"], "exchange");
+        setIf(["EnableSignDouble", "EnableTask"], "signDouble");
+        setIf(["EnableMonthGift", "EnableTask"], "monthGift");
+        setIf(["EnableMonthLottery", "EnableLottery"], "monthLottery");
+        setIf(["EnableBigWheel", "EnableLottery"], "bigWheel");
+        setIf(["EnableExchangeTask", "EnableTask"], "exchangeTask");
+        setIf(["EnableFloatingTask", "EnableTask"], "floating");
       }
     }
   } catch (e) {}
@@ -860,7 +898,7 @@ async function runAccount(acc, index, cfg) {
   }
 
   let contData = contJson.data;
-  const todaySigned = String(contData.todayIsSignIn || "").toLowerCase() === "y";
+  let todaySigned = String(contData.todayIsSignIn || "").toLowerCase() === "y";
   if (!acc._doubleTaskId && isPlainObj(contData.doubleBtn) && contData.doubleBtn.taskId) {
     acc._doubleTaskId = String(contData.doubleBtn.taskId);
   }
@@ -890,6 +928,7 @@ async function runAccount(acc, index, cfg) {
       const sd = signJson.data || {};
       const prizeText = [sd.prizeCount, sd.prizeName].filter(Boolean).join("") || "奖励已到账";
       notes.push(`签到成功（+${prizeText}）`);
+      todaySigned = true;
       // v2.1.0：记录今日「签到翻倍」任务 id（daySign 响应 data.doubleBtn.taskId）
       if (sd.doubleBtn && sd.doubleBtn.taskId) acc._doubleTaskId = String(sd.doubleBtn.taskId);
       // 重新拉取最新连续天数
@@ -910,6 +949,7 @@ async function runAccount(acc, index, cfg) {
   }
 
   // 4. 自动检查并领取「月签有礼」（连续 3 个月额外话费红包）
+  if (opts.monthGift) {
   const monthRes = await httpRequest("GET", {
     url: "https://activity.10010.com/sixPalaceGridTurntableLottery/floor/getMonthSign",
     headers: buildSignHeaders(acc, false),
@@ -938,6 +978,7 @@ async function runAccount(acc, index, cfg) {
       }
     }
   }
+  }
 
   // 4.5 每日任务（taskList type=0/1：浏览类任务自动完成并领奖）
   if (opts.task) {
@@ -949,28 +990,28 @@ async function runAccount(acc, index, cfg) {
   }
 
   // 4.55 签到翻倍（后端下发 doubleBtn.taskId 才提交）
-  if (opts.task && acc._doubleTaskId) {
+  if (opts.signDouble && acc._doubleTaskId) {
     try {
       await runSignDouble(acc, notes, acc._doubleTaskId);
     } catch (e) {}
   }
 
   // 4.6 月签有礼抽奖
-  if (opts.lottery) {
+  if (opts.monthLottery) {
     try {
       await runMonthLottery(acc, notes);
     } catch (e) {}
   }
 
   // 4.7 大转盘抽奖（消耗话费红包值；每日上限 3 次，由服务端 lotteryCount 控制）
-  if (opts.lottery) {
+  if (opts.bigWheel) {
     try {
       await runBigWheel(acc, notes);
     } catch (e) {}
   }
 
   // 4.8 兑换页任务
-  if (opts.task) {
+  if (opts.exchangeTask) {
     try {
       await runExchangeTasks(acc, notes);
     } catch (e) {}
@@ -984,7 +1025,7 @@ async function runAccount(acc, index, cfg) {
   }
 
   // 4.10 浮窗任务
-  if (opts.task) {
+  if (opts.floating) {
     try {
       await runFloatingTask(acc, notes);
     } catch (e) {}
@@ -1016,7 +1057,18 @@ async function runAccount(acc, index, cfg) {
     notes.push(`积分 ${intJson.data.integralTotal}`);
   }
 
-  return `${label}：${notes.join("｜")}`;
+  const telData = isPlainObj(telJson) && isPlainObj(telJson.data) ? telJson.data : null;
+  const intData = isPlainObj(intJson) && isPlainObj(intJson.data) ? intJson.data : null;
+  const summaryLine = `${label}：${notes.join("｜")}`;
+  acc._report = {
+    todaySigned: todaySigned,
+    streak: days ? String(days) : "",
+    hongbao: telData && telData.telephone !== undefined ? String(telData.telephone) : null,
+    jifen: intData && intData.integralTotal !== undefined ? String(intData.integralTotal) : null,
+    notes: notes.slice(),
+    line: summaryLine,
+  };
+  return summaryLine;
 }
 
 const CAPTURE_URL_RE =
@@ -1065,6 +1117,40 @@ const CAPTURE_URL_RE =
 
   // 回写续期后的新 Cookie
   saveAccounts(accounts);
+
+  // v2.2.0: 记录本次运行结果到 UNICOM_SIGN_STATE，供 App 内「福利中心」面板展示
+  try {
+    const prev = safeParse($persistentStore.read(SIGN_STATE_KEY));
+    const records = prev && Array.isArray(prev.records) ? prev.records.slice() : [];
+    const now = Date.now();
+    const accountsOut = [];
+    for (let i = 0; i < accounts.length; i++) {
+      const r = accounts[i]._report;
+      if (!r) continue;
+      accountsOut.push({
+        mobile: accounts[i].mobile || "",
+        todaySigned: !!r.todaySigned,
+        streak: r.streak,
+        hongbao: r.hongbao,
+        jifen: r.jifen,
+      });
+      for (let j = 0; j < r.notes.length; j++) {
+        const t = String(r.notes[j] || "");
+        if (/^(今日已签|连签|红包|积分)/.test(t)) continue;
+        records.push({ ts: now, mobile: accounts[i].mobile || "", text: t });
+      }
+    }
+    const state = {
+      v: 1,
+      updatedAt: now,
+      timeText: bjTimeText(now),
+      accounts: accountsOut,
+      records: records.slice(-120),
+    };
+    $persistentStore.write(JSON.stringify(state), SIGN_STATE_KEY);
+  } catch (e) {
+    console.log("[中国联通签到] 写入运行状态失败: " + (e && e.message ? e.message : e));
+  }
 
   $notification.post(NOTIFY_TITLE, "", lines.join("\n"));
   return $done();
