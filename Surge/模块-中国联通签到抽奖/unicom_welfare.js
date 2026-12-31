@@ -1,0 +1,277 @@
+/*
+ * 中国联通「福利中心」面板脚本 (Surge)
+ * 功能：
+ *  - 在中国联通 App「我的」页注入「福利中心」入口（与「我的订单」并排）
+ *  - 面板内容：今日签到情况 / 各活动独立开关 / 领取记录 / 获奖记录 / 未接入自动说明 / 清空签到账号
+ *  - 提供 /unicompure/(get|state|save|reset|clear_sign) 面板接口（读写 Surge 本地存储）
+ *  - 不再包含任何去广告/净化逻辑
+ */
+
+const STORE_KEY = "UNICOM_PURE_SETTINGS";
+const SIGN_ACCOUNTS_KEY = "UNICOM_SIGN_ACCOUNTS_V1";
+const SIGN_STATE_KEY = "UNICOM_SIGN_STATE";
+
+const DEFAULT_OPTS = {
+  EnableSign: true,
+  SignCapture: true,
+  EnableTask: true,
+  EnableLottery: true,
+  EnableExchange: true,
+  EnableSignDouble: true,
+  EnableMonthGift: true,
+  EnableMonthLottery: true,
+  EnableBigWheel: true,
+  EnableExchangeTask: true,
+  EnableFloatingTask: true,
+};
+
+const OPT_KEYS = Object.keys(DEFAULT_OPTS);
+
+function safeParse(str) {
+  try {
+    return JSON.parse(str);
+  } catch (e) {
+    return null;
+  }
+}
+
+function isPlainObj(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function toBool(v) {
+  if (typeof v === "boolean") return v;
+  const s = String(v).trim().toLowerCase();
+  if (s === "true" || s === "1" || s === "yes") return true;
+  if (s === "false" || s === "0" || s === "no") return false;
+  return null;
+}
+
+function parseRawArgMap(raw) {
+  const map = {};
+  if (typeof raw !== "string" || !raw.trim()) return map;
+  raw.split("&").forEach((pair) => {
+    const idx = pair.indexOf("=");
+    if (idx <= 0) return;
+    const k = decodeURIComponent(pair.slice(0, idx).trim());
+    const v = decodeURIComponent(pair.slice(idx + 1).trim());
+    if (k) map[k] = v;
+  });
+  return map;
+}
+
+const ARG_ALIAS = {
+  enablesign: "EnableSign",
+  signcapture: "SignCapture",
+  autotask: "EnableTask",
+  enabletask: "EnableTask",
+  enablelottery: "EnableLottery",
+  enableexchange: "EnableExchange",
+  autolottery: "EnableLottery",
+  autoexchange: "EnableExchange",
+  autosigndouble: "EnableSignDouble",
+  automonthgift: "EnableMonthGift",
+  automonthlottery: "EnableMonthLottery",
+  autobigwheel: "EnableBigWheel",
+  autoexchangetask: "EnableExchangeTask",
+  autofloatingtask: "EnableFloatingTask",
+};
+
+function parseArgs(raw) {
+  const opts = Object.assign({}, DEFAULT_OPTS);
+  const map = parseRawArgMap(raw);
+  Object.keys(map).forEach((k) => {
+    const key = ARG_ALIAS[k.toLowerCase()] || k;
+    const v = toBool(map[k]);
+    if (key in opts && v !== null) opts[key] = v;
+  });
+  return opts;
+}
+
+const RAW_ARG_STR = typeof $argument === "string" ? $argument : "";
+
+function readStoredSettings() {
+  try {
+    if (typeof $persistentStore === "undefined" || !$persistentStore || typeof $persistentStore.read !== "function") {
+      return null;
+    }
+    const raw = $persistentStore.read(STORE_KEY);
+    if (!raw) return null;
+    const parsed = safeParse(raw);
+    return isPlainObj(parsed) ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeStoredSettings(data) {
+  try {
+    if (typeof $persistentStore === "undefined" || !$persistentStore || typeof $persistentStore.write !== "function") {
+      return { ok: false, err: "当前客户端不支持本地存储" };
+    }
+    const serialized = JSON.stringify(data);
+    const written = $persistentStore.write(serialized, STORE_KEY);
+    if (written === false) {
+      return { ok: false, err: "存储写入返回false" };
+    }
+    const verify = $persistentStore.read(STORE_KEY);
+    if (verify !== serialized) {
+      return { ok: false, err: "回读校验失败" };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, err: "存储异常: " + (e && e.message ? e.message : String(e)) };
+  }
+}
+
+function getSignAccountCount() {
+  try {
+    if (typeof $persistentStore === "undefined" || !$persistentStore || typeof $persistentStore.read !== "function") {
+      return 0;
+    }
+    const raw = $persistentStore.read(SIGN_ACCOUNTS_KEY);
+    if (!raw) return 0;
+    const arr = safeParse(raw);
+    return Array.isArray(arr) ? arr.filter((x) => isPlainObj(x) && x.v === 3 && (x.cookie || x.onlineBody)).length : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function clearSignAccounts() {
+  try {
+    if (typeof $persistentStore === "undefined" || !$persistentStore || typeof $persistentStore.write !== "function") {
+      return { ok: false, err: "当前客户端不支持本地存储" };
+    }
+    const written = $persistentStore.write("[]", SIGN_ACCOUNTS_KEY);
+    if (written === false) {
+      return { ok: false, err: "清空写入失败" };
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, err: "清空异常: " + (e && e.message ? e.message : String(e)) };
+  }
+}
+
+function loadEffectiveOpts() {
+  const merged = parseArgs(RAW_ARG_STR);
+  const saved = readStoredSettings();
+  if (saved) {
+    OPT_KEYS.forEach((k) => {
+      const b = toBool(saved[k]);
+      if (b !== null) merged[k] = b;
+    });
+  }
+  return merged;
+}
+
+const OPTS = loadEffectiveOpts();
+
+function jsonResp(status, payload) {
+  return {
+    response: {
+      status: status || 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+      },
+      body: JSON.stringify(payload),
+    },
+  };
+}
+
+function handleSettingsRequest(url) {
+  if (/\/unicompure\/clear_sign(\?|$)/.test(url)) {
+    const res = clearSignAccounts();
+    if (!res.ok) return $done(jsonResp(200, { ok: false, err: res.err }));
+    return $done(jsonResp(200, { ok: true, count: 0 }));
+  }
+
+  if (/\/unicompure\/get(\?|$)/.test(url)) {
+    return $done(jsonResp(200, { ok: true, opts: OPTS, signCount: getSignAccountCount() }));
+  }
+
+  if (/\/unicompure\/state(\?|$)/.test(url)) {
+    let st = null;
+    try {
+      const raw = $persistentStore.read(SIGN_STATE_KEY);
+      if (raw) st = safeParse(raw);
+    } catch (e) {}
+    return $done(jsonResp(200, { ok: true, state: st }));
+  }
+
+  if (/\/unicompure\/reset(\?|$)/.test(url)) {
+    const defaults = parseArgs(RAW_ARG_STR);
+    const res = writeStoredSettings(defaults);
+    if (!res.ok) return $done(jsonResp(200, { ok: false, err: res.err }));
+    return $done(jsonResp(200, { ok: true, opts: defaults }));
+  }
+
+  if (/\/unicompure\/save(\?|$)/.test(url)) {
+    const rawBody = ($request && $request.body) || "";
+    const incoming = safeParse(rawBody);
+    if (!isPlainObj(incoming)) {
+      return $done(jsonResp(200, { ok: false, err: "未收到有效参数" }));
+    }
+    const next = loadEffectiveOpts();
+    OPT_KEYS.forEach((k) => {
+      if (k in incoming) {
+        const b = toBool(incoming[k]);
+        if (b !== null) next[k] = b;
+      }
+    });
+    const res = writeStoredSettings(next);
+    if (!res.ok) return $done(jsonResp(200, { ok: false, err: res.err }));
+    return $done(jsonResp(200, { ok: true, opts: next }));
+  }
+
+  return $done({});
+}
+
+function injectIntoHead(html, snippet) {
+  if (/<\/head>/i.test(html)) {
+    return html.replace(/<\/head>/i, snippet + "</head>");
+  }
+  return snippet + html;
+}
+
+const WELFARE_SCRIPT = "<script>(function(){\nif(window.__unicomWelfareLoaded)return;window.__unicomWelfareLoaded=true;\nvar ACT_GROUPS=[\n{title:'签到',items:[\n['EnableSign','自动签到','每天自动完成签到中心签到'],\n['EnableSignDouble','签到翻倍','后端下发 doubleBtn.taskId 时自动提交翻倍'],\n['EnableMonthGift','月签有礼','自动领取月签任务奖励（连续 3 个月话费红包）']\n]},\n{title:'任务',items:[\n['EnableTask','每日任务','taskList 全部任务自动完成 + 领话费红包'],\n['EnableExchangeTask','兑换页任务','兑换页任务自动完成并领奖'],\n['EnableFloatingTask','浮窗任务','首页浮窗任务自动完成并领奖']\n]},\n{title:'抽奖',items:[\n['EnableMonthLottery','月签抽奖','每月月签抽奖'],\n['EnableBigWheel','大转盘','六宫格大转盘（消耗话费红包，每日≤3 次）']\n]},\n{title:'兑换',items:[\n['EnableExchange','话费券兑换','话费红包余额足够且正在抢兑时自动兑换话费抵扣券']\n]},\n{title:'其它',items:[\n['SignCapture','抓取签到凭证','打开签到页时自动抓取账号凭证（关掉后不再抓新账号）']\n]}\n];\nvar MANUAL_ACTS=[\n['福利月月冲（活动中心）','联通 App → 活动中心 → 福利月月冲：每日签到礼、月月登录礼抽奖、充值礼领券；小程序加密包 + APPLET 私有签名，暂未接入自动，需手动。'],\n['通通乡村','农事种植小游戏：每日签到、任务领碳能量；需沃支付登录态，暂未接入自动，需手动。'],\n['积分商城 / 权益超市','App 内的积分兑换与权益活动，暂不自动。']\n];\nvar ICON=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23e60012'/%3E%3Ctext x='12' y='17' font-size='13' text-anchor='middle' fill='%23fff'%3E%E7%A6%8F%3C/text%3E%3C/svg%3E\";\nvar CSS=\"#unicom-welf-mask{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.55);z-index:99998;display:none;}#unicom-welf-mask.show{display:block;}#unicom-welf-sheet{position:absolute;left:0;right:0;bottom:0;top:6%;background:#f2f3f5;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden;}#unicom-welf-sheet .uw-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#fff;border-bottom:1px solid #eee;flex:none;}#unicom-welf-sheet .uw-hd-t{font-size:17px;font-weight:600;color:#222;}#unicom-welf-sheet .uw-hd-x{border:0;background:#f2f3f5;color:#666;font-size:20px;line-height:28px;width:28px;height:28px;border-radius:50%;}#unicom-welf-sheet .uw-bd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 20px;}#unicom-welf-sheet .uw-title{font-size:12px;color:#888;margin:10px 4px 6px;}#unicom-welf-sheet .uw-card{background:#fff;border-radius:12px;padding:6px 12px;margin-bottom:6px;}#unicom-welf-sheet .uw-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f3f3f3;}#unicom-welf-sheet .uw-row:last-child{border-bottom:0;}#unicom-welf-sheet .uw-name{font-size:15px;color:#222;}#unicom-welf-sheet .uw-desc{font-size:11px;color:#999;margin-top:2px;}#unicom-welf-sheet .uw-acc{font-size:13px;color:#333;padding:8px 0;border-bottom:1px dashed #eee;line-height:1.6;}#unicom-welf-sheet .uw-acc:last-child{border-bottom:0;}#unicom-welf-sheet .uw-muted{font-size:12px;color:#999;padding:8px 0;line-height:1.6;}#unicom-welf-sheet .uw-rec{font-size:12px;color:#555;padding:7px 0;border-bottom:1px dashed #eee;line-height:1.5;}#unicom-welf-sheet .uw-rec:last-child{border-bottom:0;}#unicom-welf-sheet .uw-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ccc;margin-right:5px;vertical-align:1px;}#unicom-welf-sheet .uw-dot.ok{background:#00b578;}#unicom-welf-sheet .uw-ft{display:flex;gap:10px;padding:10px 14px;background:#fff;border-top:1px solid #eee;flex:none;}#unicom-welf-sheet .uw-btn{flex:1;border:0;border-radius:10px;padding:11px 0;font-size:15px;}#unicom-welf-sheet .uw-btn-re{background:#f2f3f5;color:#333;}#unicom-welf-sheet .uw-btn-save{background:#e60012;color:#fff;}#unicom-welf-toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;font-size:13px;padding:8px 16px;border-radius:18px;z-index:100000;display:none;max-width:80%;text-align:center;}#unicom-welf-sheet .uw-sw{position:relative;display:inline-block;width:44px;height:24px;flex:none;margin-left:10px;}#unicom-welf-sheet .uw-sw input{display:none;}#unicom-welf-sheet .uw-sl{position:absolute;left:0;top:0;right:0;bottom:0;background:#ddd;border-radius:12px;transition:.2s;}#unicom-welf-sheet .uw-sl:before{content:'';position:absolute;width:20px;height:20px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s;}#unicom-welf-sheet .uw-sw input:checked+.uw-sl{background:#e60012;}#unicom-welf-sheet .uw-sw input:checked+.uw-sl:before{transform:translateX(20px);}#unicom-welf-sheet .uw-mini{border:0;background:#f2f3f5;color:#e60012;font-size:12px;padding:6px 10px;border-radius:14px;}#unicom-welf-sheet .uw-cnt{font-size:12px;color:#888;}\";\nfunction esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');}\nfunction maskMobile(m){m=String(m||'');if(m.length<7)return m;return m.slice(0,3)+'****'+m.slice(-4);}\nfunction pad2(n){return n<10?'0'+n:''+n;}\nfunction fmtTs(ts){var d=new Date(ts);return pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes());}\nfunction toast(msg){var t=document.getElementById('unicom-welf-toast');if(!t){t=document.createElement('div');t.id='unicom-welf-toast';document.body.appendChild(t);}t.textContent=msg;t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(function(){t.style.display='none';},2200);}\nfunction ensureStyle(){if(document.getElementById('unicom-welf-style'))return;var st=document.createElement('style');st.id='unicom-welf-style';st.textContent=CSS;(document.head||document.documentElement).appendChild(st);}\nvar STATE=null,OPTS=null,SIGNCOUNT=0;\nfunction render(){\nvar mask=document.getElementById('unicom-welf-mask');if(!mask)return;\nvar bd=mask.querySelector('.uw-bd');\nvar html='';\nhtml+='<div class=\"uw-title\">今日签到情况</div><div class=\"uw-card\">';\nif(!STATE){\nhtml+='<div class=\"uw-muted\">暂无运行记录。定时任务每天 08:15 自动执行（Surge 脚本 Unicom-Sign-Task），也可在 Surge 里手动运行一次。</div>';\n}else{\nhtml+='<div class=\"uw-muted\">最近执行：'+esc(STATE.timeText||'')+'</div>';\nvar accs=Array.isArray(STATE.accounts)?STATE.accounts:[];\nif(!accs.length)html+='<div class=\"uw-muted\">本次运行没有账号结果（可能未抓到凭证或登录态失效）</div>';\nfor(var i=0;i<accs.length;i++){var a=accs[i];\nhtml+='<div class=\"uw-acc\"><span class=\"uw-dot '+(a.todaySigned?'ok':'')+'\"></span><b>'+esc(maskMobile(a.mobile))+'</b>　'+(a.todaySigned?'今日已签':'今日未签')+(a.streak?'　连签 '+esc(a.streak)+' 天':'')+(a.hongbao!=null?'　话费红包 '+esc(a.hongbao)+' 元':'')+(a.jifen!=null?'　积分 '+esc(a.jifen):'')+'</div>';\n}\n}\nhtml+='<div class=\"uw-row\"><span class=\"uw-cnt\">已保存 <b id=\"uw-sign-cnt\">'+SIGNCOUNT+'</b> 个签到账号</span><button class=\"uw-mini\" id=\"uw-clear-sign\" type=\"button\">清空账号</button></div>';\nhtml+='</div>';\nhtml+='<div class=\"uw-title\">活动开关</div><div class=\"uw-card\">';\nvar first=true;\nfor(var g=0;g<ACT_GROUPS.length;g++){var grp=ACT_GROUPS[g];\nif(!first)html+='<div style=\"height:8px\"></div>';\nhtml+='<div style=\"font-size:12px;color:#e60012;padding:8px 0 2px;font-weight:600\">'+esc(grp.title)+'</div>';first=false;\nfor(var j=0;j<grp.items.length;j++){var it=grp.items[j];var k=it[0];\nvar on=OPTS?!!OPTS[k]:true;\nhtml+='<div class=\"uw-row\"><div><div class=\"uw-name\">'+esc(it[1])+'</div><div class=\"uw-desc\">'+esc(it[2])+'</div></div><label class=\"uw-sw\"><input type=\"checkbox\" data-k=\"'+k+'\"'+(on?' checked':'')+'><span class=\"uw-sl\"></span></label></div>';\n}\n}\nhtml+='</div>';\nhtml+='<div class=\"uw-title\">领取记录 / 获奖记录</div><div class=\"uw-card\">';\nvar recs=STATE&&Array.isArray(STATE.records)?STATE.records:[];\nif(!recs.length){html+='<div class=\"uw-muted\">暂无记录（每天自动执行后，签到/领奖/中奖结果会记录在这里）</div>';}\nelse{for(var r=recs.length-1;r>=0&&r>=recs.length-40;r--){var rec=recs[r];\nhtml+='<div class=\"uw-rec\">'+esc(fmtTs(rec.ts))+' · '+esc(maskMobile(rec.mobile))+' · '+esc(rec.text)+'</div>';}\n}\nhtml+='</div>';\nhtml+='<div class=\"uw-title\">未接入自动（需手动）</div><div class=\"uw-card\">';\nfor(var m=0;m<MANUAL_ACTS.length;m++){\nhtml+='<div class=\"uw-row\" style=\"display:block\"><div class=\"uw-name\">'+esc(MANUAL_ACTS[m][0])+'</div><div class=\"uw-desc\" style=\"line-height:1.6\">'+esc(MANUAL_ACTS[m][1])+'</div></div>';\n}\nhtml+='</div>';\nbd.innerHTML=html;\n}\nfunction handleClear(btn){\nif(SIGNCOUNT<=0){toast('当前无已保存账号');return;}\nif(!btn._armed){btn._armed=true;btn.textContent='确认清空';clearTimeout(btn._tm);btn._tm=setTimeout(function(){btn._armed=false;btn.textContent='清空账号';},3500);return;}\nclearTimeout(btn._tm);btn._armed=false;\nfetch('/unicompure/clear_sign',{method:'POST'}).then(function(r){return r.json();}).then(function(d){\nif(d&&d.ok){SIGNCOUNT=0;var c=document.getElementById('uw-sign-cnt');if(c)c.textContent='0';btn.textContent='清空账号';toast('已清空全部签到账号');}\nelse{toast('清空失败：'+((d&&d.err)||'未知错误'));}\n}).catch(function(e){toast('清空失败：'+(e&&e.message?e.message:'请求异常'));});\n}\nfunction ensureModal(){\nvar mask=document.getElementById('unicom-welf-mask');if(mask)return mask;\nensureStyle();\nmask=document.createElement('div');mask.id='unicom-welf-mask';\nmask.innerHTML='<div id=\"unicom-welf-sheet\"><div class=\"uw-hd\"><span class=\"uw-hd-t\">中国联通 · 福利中心</span><button class=\"uw-hd-x\" type=\"button\">×</button></div><div class=\"uw-bd\"><div class=\"uw-muted\">加载中…</div></div><div class=\"uw-ft\"><button class=\"uw-btn uw-btn-re\" type=\"button\" id=\"uw-refresh\">刷新</button><button class=\"uw-btn uw-btn-save\" type=\"button\" id=\"uw-save\">保存开关</button></div></div>';\nmask.addEventListener('click',function(ev){if(ev.target===mask)mask.classList.remove('show');});\nmask.addEventListener('click',function(ev){var tg=ev.target;if(tg&&tg.id==='uw-clear-sign'){handleClear(tg);}});\nmask.querySelector('.uw-hd-x').addEventListener('click',function(){mask.classList.remove('show');});\nmask.querySelector('#uw-refresh').addEventListener('click',function(){loadData(true);});\nmask.querySelector('#uw-save').addEventListener('click',function(){\nvar next={};var inputs=mask.querySelectorAll('input[data-k]');\nfor(var i=0;i<inputs.length;i++)next[inputs[i].getAttribute('data-k')]=!!inputs[i].checked;\nfetch('/unicompure/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)})\n.then(function(r){return r.json();})\n.then(function(d){if(d&&d.ok){OPTS=d.opts||next;toast('已保存，下次执行生效');}else{toast('保存失败：'+((d&&d.err)||'未知错误'));}})\n.catch(function(e){toast('保存失败：'+(e&&e.message?e.message:'请求异常'));});\n});\ndocument.body.appendChild(mask);\nreturn mask;\n}\nfunction loadData(show){\nvar mask=ensureModal();\nPromise.all([\nfetch('/unicompure/get').then(function(r){return r.json();}).catch(function(){return null;}),\nfetch('/unicompure/state').then(function(r){return r.json();}).catch(function(){return null;})\n]).then(function(arr){\nif(arr[0]&&arr[0].ok){OPTS=arr[0].opts||OPTS;if(arr[0].signCount!=null)SIGNCOUNT=arr[0].signCount;}\nif(arr[1]&&arr[1].ok)STATE=arr[1].state||STATE;\nrender();\nif(show)toast('已刷新');\n}).catch(function(){render();});\n}\nfunction openWelfare(ev){if(ev){ev.preventDefault();ev.stopPropagation();}ensureModal().classList.add('show');loadData(false);}\nfunction findOrderTile(orderCard){\nvar all=orderCard.querySelectorAll('div,span,p,a');\nvar labelEl=null;\nfor(var i=0;i<all.length;i++){var n=all[i];\nif(n.children.length===0&&(n.textContent||'').replace(/\\s+/g,'')==='我的订单'){labelEl=n;break;}\n}\nif(!labelEl)return null;\nvar cur=labelEl.parentElement;\nfor(var depth=0;depth<4&&cur&&cur!==orderCard;depth++){\nvar imgs=cur.querySelectorAll('img');\nif(imgs.length===1&&cur.parentElement)return cur;\ncur=cur.parentElement;\n}\nreturn null;\n}\nfunction mount(root){\nif(document.getElementById('unicom-welfare-entry'))return true;\nvar kids=root.children;\nfor(var i=0;i<kids.length;i++){\nvar el=kids[i];\nif(!el||el.id==='myPackage'||(el.classList&&el.classList.contains('allbox')))continue;\nif((el.textContent||'').indexOf('我的订单')===-1)continue;\nvar tile=findOrderTile(el);\nif(!tile||!tile.parentElement)return false;\nvar clone=tile.cloneNode(true);\nclone.id='unicom-welfare-entry';\nvar img=clone.querySelector('img');\nif(img){img.src=ICON;img.removeAttribute('data-src');}\nvar leaves=clone.querySelectorAll('div,span,p,a');\nfor(var j=0;j<leaves.length;j++){\nif(leaves[j].children.length===0&&(leaves[j].textContent||'').replace(/\\s+/g,'')==='我的订单')leaves[j].textContent='福利中心';\n}\nvar dots=clone.querySelectorAll('[class*=\"red\"],[class*=\"dot\"],[class*=\"badge\"],[class*=\"corner\"],[class*=\"mark\"],[class*=\"tip\"]');\nfor(var d=0;d<dots.length;d++){if(dots[d]!==img&&dots[d].textContent!=='福利中心')dots[d].style.display='none';}\nclone.addEventListener('click',openWelfare,true);\nvar anchor=tile;\nvar pure=document.getElementById('unicom-pure-entry');\nif(pure&&pure.parentElement===tile.parentElement)anchor=pure;\ntile.parentElement.insertBefore(clone,anchor.nextSibling);\ntry{var box=tile.parentElement;var cs=window.getComputedStyle(box);if(box.children.length<=3&&(cs.justifyContent==='space-between'||cs.justifyContent==='space-around')){box.style.justifyContent='flex-start';}}catch(e){}\nreturn true;\n}\nreturn false;\n}\nfunction ensureFallback(root){\nif(document.getElementById('unicom-welfare-entry'))return;\nvar card=document.createElement('div');card.id='unicom-welfare-entry';\ncard.style.cssText='background:#fff;border-radius:12px;margin:10px 12px;padding:14px;display:flex;justify-content:space-between;align-items:center;';\ncard.innerHTML='<span style=\"font-size:15px;color:#222\">福利中心</span><span style=\"color:#999\">›</span>';\ncard.addEventListener('click',openWelfare);\nroot.appendChild(card);\n}\nfunction attempt(){\nvar root=document.querySelector('.mypage');\nif(!root)return false;\nif(document.getElementById('unicom-welfare-entry'))return true;\nreturn mount(root);\n}\nvar mo=new MutationObserver(function(){try{if(attempt()&&mo)mo.disconnect();}catch(e){}});\nfunction boot(){try{attempt();}catch(e){}try{mo.observe(document.documentElement,{childList:true,subtree:true});}catch(e){}}\nif(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}\nsetTimeout(function(){try{if(!document.getElementById('unicom-welfare-entry')){var root=document.querySelector('.mypage');if(root)ensureFallback(root);}}catch(e){}},1200);\n})();</script>";
+
+function injectWelfare(html) {
+  if (!html || typeof html !== "string") return html;
+  if (html.indexOf("__unicomWelfareLoaded") !== -1) return html;
+  return injectIntoHead(html, WELFARE_SCRIPT);
+}
+
+(function main() {
+  const url = ($request && $request.url) || "";
+  if (!url) return $done({});
+
+  // 1. 面板接口（http-request）
+  if (typeof $response === "undefined" || !$response) {
+    if (/^https:\/\/img\.client\.10010\.com\/unicompure\/(save|reset|clear_sign|get|state)(\?|$)/.test(url)) {
+      return handleSettingsRequest(url);
+    }
+    return $done({});
+  }
+
+  // 2. 「我的」页面 HTML → 注入「福利中心」入口与面板
+  if (/^https:\/\/img\.client\.10010\.com\/myinfo12\/index\.html(\?|$)/.test(url)) {
+    const body = $response.body || "";
+    if (!body) return $done({});
+    const out = injectWelfare(body);
+    if (out) {
+      const headers = {};
+      if ($response.headers && typeof $response.headers === "object") {
+        Object.keys($response.headers).forEach((k) => {
+          headers[k] = $response.headers[k];
+        });
+      }
+      headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+      return $done({ headers: headers, body: out });
+    }
+    return $done({});
+  }
+
+  return $done({});
+})();
