@@ -1,5 +1,5 @@
 /*
- * 中国联通签到 + 每日任务脚本 (Surge) v2.4.0
+ * 中国联通签到 + 每日任务脚本 (Surge) v2.5.0
  * 功能：
  *  - 多账号自动抓取与去重，通知仅展示「账号 1 / 账号 2」保护隐私
  *  - 抓取 loginxx.10010.com/mobileService/onLine.htm 自动续期登录态
@@ -14,6 +14,7 @@
  *  - 与「中国联通 · 净化与签到」App 内「净化设置」面板联动开关与清空账号
  *  - v2.2.0：每个活动独立开关（EnableSign / EnableSignDouble / EnableMonthGift / EnableTask / EnableExchangeTask / EnableFloatingTask / EnableMonthLottery / EnableBigWheel / EnableExchange），可在 App 内「福利中心」面板切换
  *  - v2.2.0：每次运行写入 UNICOM_SIGN_STATE（今日签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录），供「福利中心」面板展示
+ *  - v2.5.0：EnableSign 只控制「今日签到」这一步（不再作为全局门）；关掉签到后任务/抽奖/兑换等其它开关照常各自执行
  *  - v2.4.0：新增各活动的内部功能开关（子开关 SignDaySign/SignRenew/TaskVideo/TaskOrderId/TaskAutoClaim/BigWheelOnce/ExchangePickCheapest/CaptureOnline 等，详见 loadConfig）；面板「福利中心」二级详情页可单独切换
  *  - v2.3.0：支持账号级停用（UNICOM_SIGN_ACCOUNTS 里 enabled=false 的账号跳过执行）；UNICOM_SIGN_STATE 补充 enabled / notes / updatedAt，停用账号沿用上次状态
  */
@@ -953,7 +954,9 @@ async function runAccount(acc, index, cfg) {
   }
 
   // 3. 若未签到，执行每日签到（官方前端 channelFlag 为 undefined 会被 qs.stringify 省略，传空值会触发后端正则校验）
-  if (!todaySigned && !opts.signDaySign) {
+  if (opts.enable === false) {
+    notes.push("自动签到已关闭");
+  } else if (!todaySigned && opts.signDaySign === false) {
     notes.push("每日签到提交已关闭");
   } else if (!todaySigned) {
     let signRes = await httpRequest("POST", {
@@ -1143,11 +1146,7 @@ const CAPTURE_URL_RE =
     return handleCapture(cfg);
   }
 
-  // 定时/手动签到模式
-  if (!cfg.enable) {
-    console.log("[中国联通签到] 自动签到开关已关闭，跳过本次运行");
-    return $done();
-  }
+  // 定时/手动签到模式（EnableSign 只控制「今日签到」这一步，见 runAccount；其它活动由各自开关独立控制）
 
   const accounts = loadAccounts();
   if (accounts.length === 0) {
