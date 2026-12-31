@@ -1,5 +1,5 @@
 /*
- * 中国联通签到 + 每日任务脚本 (Surge) v2.5.0
+ * 中国联通签到 + 每日任务脚本 (Surge) v2.6.0
  * 基于中国联通 App 13.3 实机抓包与内置 SigininApp H5 前端代码分析编写（2026-12-30）
  * 功能：
  *  - 多账号自动抓取与去重，通知仅展示「账号 1 / 账号 2」保护隐私
@@ -15,6 +15,7 @@
  *  - 与「中国联通 · 净化与签到」App 内「净化设置」面板联动开关与清空账号
  *  - v2.2.0：每个活动独立开关（EnableSign / EnableSignDouble / EnableMonthGift / EnableTask / EnableExchangeTask / EnableFloatingTask / EnableMonthLottery / EnableBigWheel / EnableExchange），可在 App 内「福利中心」面板切换
  *  - v2.2.0：每次运行写入 UNICOM_SIGN_STATE（今日签到情况 / 连签 / 红包 / 积分 / 领取与获奖记录），供「福利中心」面板展示
+ *  - v2.6.0：新增 daySign 响应抓包（Unicom-Sign-DoubleCapture）：记录响应里的 doubleBtn.taskId 到 UNICOM_SIGN_DOUBLE，签到后（或 App 手动签到后）自动尝试「签到翻倍」；翻倍失败原因写入备注
  *  - v2.5.0：EnableSign 只控制「今日签到」这一步（不再作为全局门）；关掉签到后任务/抽奖/兑换等其它开关照常各自执行
  *  - v2.4.0：新增各活动的内部功能开关（子开关 SignDaySign/SignRenew/TaskVideo/TaskOrderId/TaskAutoClaim/BigWheelOnce/ExchangePickCheapest/CaptureOnline 等，详见 loadConfig）；面板「福利中心」二级详情页可单独切换
  *  - v2.3.0：支持账号级停用（UNICOM_SIGN_ACCOUNTS 里 enabled=false 的账号跳过执行）；UNICOM_SIGN_STATE 补充 enabled / notes / updatedAt，停用账号沿用上次状态
@@ -23,6 +24,7 @@
 const ACCOUNTS_KEY = "UNICOM_SIGN_ACCOUNTS_V1";
 const PURE_SETTINGS_KEY = "UNICOM_PURE_SETTINGS";
 const SIGN_STATE_KEY = "UNICOM_SIGN_STATE";
+const SIGN_DOUBLE_KEY = "UNICOM_SIGN_DOUBLE";
 const SIGNIN_REFERER = "https://img.client.10010.com/SigininApp/index.html";
 const SIGNIN_ORIGIN = "https://img.client.10010.com";
 const DEFAULT_WEB_UA =
@@ -31,6 +33,46 @@ const DEFAULT_APP_UA =
   "ChinaUnicom4.x/13.3 (com.chinaunicom.mobilebusiness; build:77; iOS 18.7) Alamofire/4.7.3 unicom{version:iphone_c@13.0300}";
 
 const NOTIFY_TITLE = "中国联通签到";
+
+
+function loadDoubleTasks() {
+  try {
+    const raw = $persistentStore.read(SIGN_DOUBLE_KEY);
+    const obj = raw ? safeParse(raw) : null;
+    return isPlainObj(obj) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveDoubleTasks(map) {
+  try {
+    $persistentStore.write(JSON.stringify(map || {}), SIGN_DOUBLE_KEY);
+  } catch (e) {}
+}
+
+function rememberDoubleTask(mobile, taskId) {
+  if (!mobile || !taskId) return;
+  const map = loadDoubleTasks();
+  map[String(mobile)] = { date: formatBeijingTime().slice(0, 10), taskId: String(taskId), ts: Date.now() };
+  saveDoubleTasks(map);
+}
+
+function todayDoubleTask(mobile) {
+  const map = loadDoubleTasks();
+  const it = map[String(mobile || "")];
+  const today = formatBeijingTime().slice(0, 10);
+  if (isPlainObj(it) && it.taskId && it.date === today) return String(it.taskId);
+  return "";
+}
+
+function clearDoubleTask(mobile) {
+  const map = loadDoubleTasks();
+  if (isPlainObj(map[String(mobile || "")])) {
+    delete map[String(mobile || "")];
+    saveDoubleTasks(map);
+  }
+}
 
 function bjTimeText(ms) {
   const d = new Date(ms + 8 * 3600 * 1000);
@@ -695,9 +737,12 @@ async function runSignDouble(acc, notes, taskId) {
   if (st === "0000") {
     const d = (json && json.data) || {};
     notes.push(`签到翻倍成功（${d.prizeCount || ""}${d.prizeName || ""}）`);
+    clearDoubleTask(acc.mobile);
     return;
   }
-  console.log(`[翻倍] 未成功: ${(json && (json.msg || json.status)) || res.err || res.status}`);
+  const failMsg = (json && (json.msg || json.desc || json.status)) || res.err || res.status;
+  console.log(`[翻倍] 未成功: ${failMsg}`);
+  notes.push(`签到翻倍未成（${failMsg}）`);
 }
 
 // ---- 月签有礼抽奖（monthSign/getMsInfo → msLottery → msLotteryResult）----
@@ -1005,6 +1050,12 @@ async function runAccount(acc, index, cfg) {
     notes.push("今日已签");
   }
 
+  // 3.5 若今天通过响应抓包记录到「签到翻倍」taskId（App 内签到也算），补一次翻倍
+  if (!acc._doubleTaskId) {
+    const savedDouble = todayDoubleTask(acc.mobile);
+    if (savedDouble) acc._doubleTaskId = savedDouble;
+  }
+
   // 4. 自动检查并领取「月签有礼」（连续 3 个月额外话费红包）
   if (opts.monthGift && opts.monthGiftClaim) {
   const monthRes = await httpRequest("GET", {
@@ -1131,11 +1182,45 @@ async function runAccount(acc, index, cfg) {
   return summaryLine;
 }
 
+function handleDaySignCaptured(response) {
+  try {
+    const body = (response && response.body) || "";
+    const json = safeParse(body);
+    if (
+      isPlainObj(json) &&
+      json.code === "0000" &&
+      isPlainObj(json.data) &&
+      isPlainObj(json.data.doubleBtn) &&
+      json.data.doubleBtn.taskId
+    ) {
+      const ck = getHeaderCI(($request && $request.headers) || {}, "Cookie", "; ");
+      const ckm = parseCookieToMap(ck);
+      const mobile = cleanId(ckm.c_mobile) || cleanId(ckm.u_account);
+      if (mobile) {
+        rememberDoubleTask(mobile, json.data.doubleBtn.taskId);
+        console.log("[中国联通签到] 捕获签到翻倍 taskId（" + mobile.slice(0, 3) + "****" + mobile.slice(-4) + "）");
+      }
+    }
+  } catch (e) {}
+  return $done({});
+}
+
 const CAPTURE_URL_RE =
   /^https:\/\/(loginxx\.10010\.com\/mobileService\/onLine\.htm|act\.10010\.com\/SigninApp\/convert\/getTelephone|activity\.10010\.com\/sixPalaceGridTurntableLottery\/signin\/(getIntegral|getContinuous))(\?|$)/;
 
 (async function main() {
   const cfg = loadConfig();
+
+  // 签到翻倍响应抓包：daySign 成功响应里的 doubleBtn.taskId（仅当日有效），记录到 UNICOM_SIGN_DOUBLE
+  if (
+    typeof $request !== "undefined" &&
+    $request &&
+    typeof $request.url === "string" &&
+    /\/signin\/daySign(\?|$)/.test($request.url)
+  ) {
+    if (typeof $response !== "undefined" && $response) return handleDaySignCaptured($response);
+    return $done({});
+  }
 
   // 抓包模式（仅命中联通目标抓包接口时进入，避免 Surge 编辑器模拟 https://example.com 请求误判）
   if (

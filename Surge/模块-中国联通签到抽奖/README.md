@@ -3,7 +3,7 @@
 ## 说明
 中国联通 App 签到中心自动化 +「我的」页「福利中心」面板（基于中国联通 App 13.3 实机抓包与内置活动 H5 前端代码分析编写）。
 
-- **签到中心自动化**（`unicom_sign.js` 本仓 v2.5.0）：
+- **签到中心自动化**（`unicom_sign.js` 本仓 v2.6.0）：
   - 每日签到（`signin/daySign`）+ 月签有礼领取；
   - 每日任务：`task/taskList`（type=0/1/2/4，含 tagList 标签任务）全部任务自动 `task/completeTask`（带 gettaskip 生成的 orderId）并 `task/getTaskReward` 领话费红包；激励视频（1/9）、活动（3）、第三方 App（8）同样提交尝试；
   - 签到翻倍：后端下发 `doubleBtn.taskId` 时尝试 `task/bannerAdPlayingLogo` 翻倍今日签到奖励；
@@ -27,7 +27,7 @@
 ## 文件
 - `中国联通签到抽奖.sgmodule` — 模块入口
 - `unicom_welfare.js` — 福利中心面板脚本（本仓 v1.5.0，注入「我的」页顶部横幅 + `/unicompure/*` 面板接口）
-- `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.5.0）
+- `unicom_sign.js` — 签到 + 每日任务脚本（本仓 v2.6.0）
 
 ## 安装
 - Surge：导入 [中国联通签到抽奖.sgmodule](https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96.sgmodule)
@@ -59,6 +59,7 @@ https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E
 - 许可证：未声明
 
 ## 维护记录
+- 2026-12-31：`unicom_sign.js` v2.6.0——新增 `Unicom-Sign-DoubleCapture`（http-response，`signin/daySign` 响应）：把响应里的 `doubleBtn.taskId` 记到 `UNICOM_SIGN_DOUBLE`（当日有效），签到后（含 App 手动签到）自动尝试「签到翻倍」`task/bannerAdPlayingLogo`，成功清除记录、失败原因写入今日执行明细（「签到翻倍未成（xxx）」）。
 - 2026-12-31：`unicom_welfare.js` v1.5.0——面板底部新增「问题反馈」区块：GitHub Issues 链接（`https://github.com/lylywayr/NetWork-Module/issues`），点击跳转反馈。
 - 2026-12-31：`unicom_welfare.js` v1.4.0——入口只保留「我的」页顶部红色横幅（移除「我的订单」旁小瓦片与相关 mount/fallback 代码，横幅被移除后观察器自动补回）；面板顶部新增说明「本脚本是根据我的地区、账号等信息编写的活动脚本，不保证每个人都能用，也不保证每个活动都能正常出现或领取；以联通 App 内活动页面为准」。
 - 2026-12-31：入口醒目化 + 开关实效修正——`unicom_welfare.js` v1.3.0：我的页顶部插入红色渐变横幅「福利中心 · 活动面板」（进入 ›，点击打开面板）；我的订单旁瓦片文字改红加粗并加「福利」红色角标；不再移除 MutationObserver（300ms 防抖，页面重绘后自动补回横幅）。`unicom_sign.js` v2.5.0：`EnableSign` 不再作为全局门（原来关掉签到会连任务/抽奖一起停），改为只控制「今日签到」这一步，关掉后其它开关照常各自执行并备注「自动签到已关闭」；同时从 `DEFAULT_OPTS` 移除无实际用途的旧键 `EnableLottery`。
