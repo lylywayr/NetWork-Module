@@ -1,0 +1,30 @@
+name: 'PingMe 签到'
+desc: '打开 PingMe 的余额页自动抓 Cookie，每天 08:30 与 20:30 各签到一次。脚本来自 fmz200/wool_scripts。'
+category: '签到任务'
+author: 'lylywayr'
+
+http:
+  mitm:
+    - 'api.pingmeapp.net'
+  script:
+    - match: '^https://api\.pingmeapp\.net/app/queryBalanceAndBonus'
+      name: pingme-gate
+      type: request
+      require-body: true
+      binary-mode: true
+      timeout: 5
+      argument: 'true'
+
+cron:
+  script:
+    - name: pingmesignin
+      cron: '30 8,20 * * *'
+      timeout: 60
+
+script-providers:
+  pingme-gate:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/PingMe%E7%AD%BE%E5%88%B0/gate.js
+    interval: 86400
+  pingmesignin:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/PingMe%E7%AD%BE%E5%88%B0/PingMeSignin.js
+    interval: 86400

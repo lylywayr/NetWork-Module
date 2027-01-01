@@ -1,0 +1,49 @@
+name: 'Script Hub: 重写 & 规则集转换'
+desc: 'https://script.hub'
+category: '工具'
+author: '@小白脸 @xream @keywos @ckyb'
+
+http:
+  mitm:
+    - 'script.hub'
+    - '*.script.hub'
+  force-http-engine:
+    - 'script.hub'
+    - '*.script.hub'
+  script:
+    - match: '^https?:\/\/script\.hub\/($|edit\/|reload)'
+      name: script-hub
+      type: request
+      require-body: false
+      timeout: 300
+    - match: '^https?:\/\/script\.hub\/file\/_start_\/.+type=(?:qx-rewrite|surge-module|shadowrocket-module|loon-plugin|all-module)'
+      name: rewrite-parser
+      type: request
+      require-body: false
+      timeout: 300
+      argument: 'Notify=开启通知'
+    - match: '^https?:\/\/script\.hub\/file\/_start_\/.+type=rule-set'
+      name: rule-parser
+      type: request
+      require-body: false
+      timeout: 300
+      argument: 'Notify=开启通知'
+    - match: '^https?:\/\/script\.hub\/convert\/'
+      name: script-converter
+      type: request
+      require-body: false
+      timeout: 300
+
+script-providers:
+  script-hub:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/ScriptHub/script-hub.js
+    interval: 86400
+  rewrite-parser:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/ScriptHub/Rewrite-Parser.js
+    interval: 86400
+  rule-parser:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/ScriptHub/rule-parser.js
+    interval: 86400
+  script-converter:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/ScriptHub/script-converter.js
+    interval: 86400

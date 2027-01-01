@@ -1,0 +1,20 @@
+name: 'Telegram 跳转'
+desc: '将 t.me 链接跳转至指定 Telegram 客户端。'
+category: '工具面板'
+
+http:
+  mitm:
+    - 't.me'
+  script:
+    - match: '^https?:\/\/t\.me\/.+'
+      name: tgredirect
+      type: request
+      require-body: false
+      timeout: 10
+      engine: jsc
+      argument: '跳转客户端=Telegram'
+
+script-providers:
+  tgredirect:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Telegram%E8%B7%B3%E8%BD%AC%E4%BF%AE%E5%A4%8D/TgRedirect.js
+    interval: 86400

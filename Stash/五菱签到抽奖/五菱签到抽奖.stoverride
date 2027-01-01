@@ -1,0 +1,37 @@
+name: '五菱汽车 · 自动签到'
+desc: '接口按 2026-11-11 的 Surge iOS 抓包实测配置：运行时自动抓取并持久化凭证，每天定时签到、查任务并领取可领积分。模块本身不含任何凭证。'
+category: '签到任务'
+author: 'WorkBuddy'
+
+http:
+  mitm:
+    - 'operation.wuling.com'
+    - 'operation-static.wuling.com'
+    - 'api.00bang.cn'
+    - 'carc.baojun.net'
+  script:
+    - match: '^https://operation\.wuling\.com/(sign2023|task2021)/api/'
+      name: wuling-capture
+      type: request
+      require-body: true
+      timeout: 10
+      max-size: 65536
+      argument: 'Host=operation.wuling.com'
+
+cron:
+  script:
+    - name: wuling-signin
+      cron: '0 8-23/3 * * *'
+      timeout: 120
+      argument: 'Host=operation.wuling.com&AutoPick=1&LotteryNotify=1'
+
+script-providers:
+  wuling-capture:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E4%BA%94%E8%8F%B1%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/wuling-capture.js
+    interval: 3600
+  wuling-signin:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E4%BA%94%E8%8F%B1%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/wuling-signin.js
+    interval: 3600
+  wuling-status:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E4%BA%94%E8%8F%B1%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/wuling-status.js
+    interval: 3600

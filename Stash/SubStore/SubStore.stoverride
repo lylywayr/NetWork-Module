@@ -1,0 +1,41 @@
+name: 'Sub-Store(β)'
+desc: '支持 Surge 正式版的参数设置功能. 测落地功能 ability: http-client-policy, 同步配置的定时 cronexp: 55 23 * * *'
+category: '工具面板'
+
+http:
+  mitm:
+    - 'sub.store'
+  script:
+    - match: '^https?:\/\/sub\.store\/((download)|api\/(preview|sync|(utils\/node-info)))'
+      name: substore-sub-store-1.min
+      type: request
+      require-body: true
+      timeout: 900
+      engine: auto
+      argument: 'cors=https://sub-store.vercel.app,http://substore.stash,https://substore.stash,https://sub.xream.eu.org'
+    - match: '^https?:\/\/sub\.store'
+      name: substore-sub-store-0.min
+      type: request
+      require-body: true
+      timeout: 900
+      engine: auto
+      argument: 'cors=https://sub-store.vercel.app,http://substore.stash,https://substore.stash,https://sub.xream.eu.org'
+
+cron:
+  script:
+    - name: substore-cron-sync-artifacts.min
+      cron: '55 23 * * *'
+      timeout: 900
+      engine: auto
+      argument: 'sync_success_notify=true'
+
+script-providers:
+  substore-sub-store-1.min:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/SubStore/substore-sub-store-1.min.js
+    interval: 86400
+  substore-sub-store-0.min:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/SubStore/substore-sub-store-0.min.js
+    interval: 86400
+  substore-cron-sync-artifacts.min:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/SubStore/substore-cron-sync-artifacts.min.js
+    interval: 86400

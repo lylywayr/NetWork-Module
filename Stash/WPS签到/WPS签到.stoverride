@@ -1,0 +1,44 @@
+name: 'WPS Office · 每日签到 + 福利中心任务'
+desc: '按 WPS Office 26.11.0（build 26.11.0193140）砸壳包逆向复核：自动抓 wps_sid，每天 10 点抢限量爆款，再做签到、智点领取、打卡领会员、天天抽奖、会员试用、福利中心领券、小程序打卡并领昨日奖励。新增 26.11.0 的 custom_page 智点活动（HD202610271…'
+category: '签到任务'
+author: 'WorkBuddy（任务逻辑上游 MaYIHEI/paperclip）'
+
+http:
+  mitm:
+    - 'personal-act.wps.cn'
+    - 'moapi.wps.cn'
+  script:
+    - match: '^https://(personal-act\.wps\.cn/activity-rubik/(activity/page_info|custom_page/info|custom_page/action|user/task_center/|rubik_extension/)|moapi\.wps\.cn/app/ios/v1/app)'
+      name: wps-cookie
+      type: request
+      require-body: false
+      timeout: 10
+      argument: 'Capture=1'
+    - match: '^https://personal-act\.wps\.cn/activity-rubik/custom_page/action'
+      name: wps-learn
+      type: request
+      require-body: true
+      timeout: 10
+      max-size: 131072
+      argument: 'Learn=1'
+
+cron:
+  script:
+    - name: wps-signin
+      cron: '0 10 * * *'
+      timeout: 240
+      argument: 'Tasks=all&ActivityNumber=HD2025031721339450&PageNumber=YM2025060910400185&Position=ios_flzx_grzxsdjg3001&ZActivityNumber=HD2026102710505525&ZPageNumber=YM2026102710519929&AutoDiscover=1'
+
+script-providers:
+  wps-cookie:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/WPS%E7%AD%BE%E5%88%B0/wps-cookie.js
+    interval: 86400
+  wps-learn:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/WPS%E7%AD%BE%E5%88%B0/wps-learn.js
+    interval: 86400
+  wps-signin:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/WPS%E7%AD%BE%E5%88%B0/wps-signin.js
+    interval: 86400
+  wps-status:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/WPS%E7%AD%BE%E5%88%B0/wps-status.js
+    interval: 86400

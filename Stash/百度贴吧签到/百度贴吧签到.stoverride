@@ -1,0 +1,38 @@
+name: '百度贴吧'
+desc: '百度贴吧每日自动签到'
+category: '签到任务'
+author: 'blackmatrix7'
+homepage: 'https://github.com/blackmatrix7/ios_rule_script'
+
+http:
+  mitm:
+    - 'c.tieba.baidu.com'
+    - 'tiebac.baidu.com'
+  script:
+    - match: '^https?:\/\/(c\.tieba\.baidu\.com|180\.97\.\d+\.\d+)\/c\/s\/login'
+      name: tieba-tieba_min
+      type: request
+      require-body: false
+    - match: '^https?:\/\/c\.tieba\.baidu\.com\/c\/s\/channelIconConfig'
+      name: tieba-tieba_min
+      type: request
+      require-body: false
+    - match: '^https?:\/\/tiebac\.baidu\.com\/c\/u\/follow\/getFoldedMessageUserInfo'
+      name: tieba-tieba_min
+      type: request
+      require-body: false
+    - match: '^https?:\/\/tiebac\.baidu\.com\/c\/s\/getClientConfig'
+      name: tieba-tieba_min
+      type: request
+      require-body: false
+
+cron:
+  script:
+    - name: tieba-tieba_min
+      cron: '30 9 * * *'
+      timeout: 180
+
+script-providers:
+  tieba-tieba_min:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E7%99%BE%E5%BA%A6%E8%B4%B4%E5%90%A7%E7%AD%BE%E5%88%B0/tieba-tieba_min.js
+    interval: 86400

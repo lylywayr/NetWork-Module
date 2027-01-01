@@ -1,0 +1,43 @@
+name: 'iKuuu 每日签到'
+desc: 'iKuuu 每日签到：按设定时间签到，另有每 10 分钟本地补签检查；Cookie 失效时等待重新登录，当天成功后不重复提交，可选通知服务器回执与剩余流量。'
+category: '工具'
+author: 'zhiaon'
+homepage: 'https://github.com/Yjwj205/loon-modules'
+version: 'v1.3.1'
+date: '2026-11-15'
+icon: 'calendar.badge.checkmark'
+
+http:
+  mitm:
+    - 'ikuuu.org'
+    - '*.ikuuu.org'
+    - 'ikuuu.pw'
+    - '*.ikuuu.pw'
+    - 'ikuuu.me'
+    - '*.ikuuu.me'
+  script:
+    - match: '^https:\/\/(?:[a-z0-9-]+\.)*ikuuu\.(?:org|pw|me)\/user(?:[/?]|$)'
+      name: ikuuu-cookie
+      type: request
+      require-body: false
+      timeout: 10
+      argument: 'true|true'
+
+cron:
+  script:
+    - name: ikuuu-checkin
+      cron: '0 8 * * *'
+      timeout: 60
+      argument: '-|true|-|true|auto'
+    - name: ikuuu-checkin
+      cron: '*/10 * * * *'
+      timeout: 60
+      argument: '-|true|-|true|auto|loop|0 8 * * *'
+
+script-providers:
+  ikuuu-cookie:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/iKuuu%E7%AD%BE%E5%88%B0/ikuuu-cookie.js
+    interval: 86400
+  ikuuu-checkin:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/iKuuu%E7%AD%BE%E5%88%B0/ikuuu-checkin.js
+    interval: 86400

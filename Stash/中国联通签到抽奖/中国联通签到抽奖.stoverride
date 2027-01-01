@@ -1,0 +1,52 @@
+name: '中国联通 · 签到抽奖'
+desc: '中国联通 App 签到中心自动化（签到/每日任务/抽奖/话费券兑换/浮窗）+「我的」页福利中心面板（活动开关/签到情况/领取与获奖记录）'
+category: '签到任务'
+
+http:
+  mitm:
+    - 'img.client.10010.com'
+    - 'm.client.10010.com'
+    - 'activity.10010.com'
+    - 'act.10010.com'
+    - 'loginxx.10010.com'
+  script:
+    - match: '^https://img\.client\.10010\.com/myinfo12/index\.html(\?|$)'
+      name: unicom_welfare
+      type: response
+      require-body: true
+      timeout: 10
+      max-size: 1048576
+    - match: '^https://img\.client\.10010\.com/unicompure/(save|reset|clear_sign|get|state|account)(\?|$)'
+      name: unicom_welfare
+      type: request
+      require-body: true
+      timeout: 10
+      max-size: 65536
+    - match: '^https://(loginxx\.10010\.com/mobileService/onLine\.htm|act\.10010\.com/SigninApp/convert/getTelephone|activity\.10010\.com/sixPalaceGridTurntableLottery/signin/(getIntegral|getContinuous))(\?|$)'
+      name: unicom_sign
+      type: request
+      require-body: true
+      timeout: 15
+      max-size: 65536
+      argument: 'EnableSign=true&SignCapture=true&AutoTask=true&AutoLottery=true&AutoExchange=true&AutoSignDouble=true&AutoMonthGift=true&AutoMonthLottery=true&AutoBigWheel=true&AutoExchangeTask=true&AutoFloatingTask=true'
+    - match: '^https://activity\.10010\.com/sixPalaceGridTurntableLottery/signin/daySign(\?|$)'
+      name: unicom_sign
+      type: response
+      require-body: true
+      timeout: 10
+      max-size: 65536
+
+cron:
+  script:
+    - name: unicom_sign
+      cron: '15 8 * * *'
+      timeout: 120
+      argument: 'EnableSign=true&SignCapture=true&AutoTask=true&AutoLottery=true&AutoExchange=true&AutoSignDouble=true&AutoMonthGift=true&AutoMonthLottery=true&AutoBigWheel=true&AutoExchangeTask=true&AutoFloatingTask=true'
+
+script-providers:
+  unicom_welfare:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/unicom_welfare.js
+    interval: 86400
+  unicom_sign:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E4%B8%AD%E5%9B%BD%E8%81%94%E9%80%9A%E7%AD%BE%E5%88%B0%E6%8A%BD%E5%A5%96/unicom_sign.js
+    interval: 86400

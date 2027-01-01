@@ -1,0 +1,38 @@
+name: '美的服务签到'
+desc: '打开美的服务微信小程序自动抓取并刷新登录凭据（CK），每天定时完成美的服务签到。脚本来自 ZenmoFeiShi/Qx（TG@ZenMoFiShi），已适配 Surge 接口。'
+category: '签到任务'
+author: 'TG@ZenMoFiShi（原版脚本）/ ly****yr（Surge 适配）'
+
+http:
+  mitm:
+    - 'mcsp.midea.com'
+    - 'mcsp-api.midea.com'
+  script:
+    - match: '^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do'
+      name: 美的服务签到
+      type: response
+      require-body: true
+      max-size: 1048576
+      argument: 'Capture=1'
+    - match: '^https:\/\/mcsp\.midea\.com\/api\/'
+      name: 美的服务签到
+      type: request
+      require-body: false
+      argument: 'Capture=1'
+    - match: '^https:\/\/mcsp-api\.midea\.com\/api\/'
+      name: 美的服务签到
+      type: request
+      require-body: false
+      argument: 'Capture=1'
+
+cron:
+  script:
+    - name: 美的服务签到
+      cron: '10 9 * * *'
+      timeout: 120
+      argument: 'Capture=1'
+
+script-providers:
+  美的服务签到:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0/%E7%BE%8E%E7%9A%84%E6%9C%8D%E5%8A%A1%E7%AD%BE%E5%88%B0.js
+    interval: 3600

@@ -1,0 +1,27 @@
+name: '华住会签到'
+desc: '打开华住会 App 的签到页自动抓 Cookie，每天 00:05 自动签到。脚本来自 evilbutcher/QuantumultX。'
+category: '签到任务'
+author: 'lylywayr'
+
+http:
+  mitm:
+    - 'appgw.huazhu.com'
+  script:
+    - match: 'https:\/\/appgw\.huazhu\.com\/game\/sign_header'
+      name: huazhu-gate
+      type: request
+      require-body: true
+      argument: 'true'
+
+cron:
+  script:
+    - name: hzh
+      cron: '5 0 * * *'
+
+script-providers:
+  huazhu-gate:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E5%8D%8E%E4%BD%8F%E4%BC%9A%E7%AD%BE%E5%88%B0/gate.js
+    interval: 86400
+  hzh:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E5%8D%8E%E4%BD%8F%E4%BC%9A%E7%AD%BE%E5%88%B0/hzh.js
+    interval: 86400

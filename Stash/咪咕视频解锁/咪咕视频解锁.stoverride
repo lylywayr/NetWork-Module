@@ -1,0 +1,23 @@
+name: '咪咕视频解锁'
+desc: '咪咕视频解锁会员画质：改写播放接口参数并注入会员请求头与 Cookie（force rateType=4 / 4K / HDR / 杜比）。脚本来自 ZenmoFeiShi/Qx（怎么肥事）。'
+category: '解锁增强'
+author: '怎么肥事（原版脚本）/ ly****yr（Surge 适配）'
+
+http:
+  mitm:
+    - '*.miguvideo.com'
+    - '*.migu.cn'
+  script:
+    - match: '^https?:\/\/(play|play-pre|v|v[0-9]?-sc|vmesh|app-sc|vms-sc|display(-sc)?|common-sc|program-sc|d[0-9]-sc|fs-sc|fsdv-sc|mp-user|recommend-dy|chat|chat-wx|public-deliver[0-9]?|public-operbiz[0-9]?|public-img)\.miguvideo\.com\/.+'
+      name: 咪咕视频解锁
+      type: request
+      require-body: false
+    - match: '^https?:\/\/(passport|uem|push|jadeite|jadeiteapp|hound|feedback|rcsdk)\.migu\.cn\/.+'
+      name: 咪咕视频解锁
+      type: request
+      require-body: false
+
+script-providers:
+  咪咕视频解锁:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81/%E5%92%AA%E5%92%95%E8%A7%86%E9%A2%91%E8%A7%A3%E9%94%81.js
+    interval: 3600

@@ -1,0 +1,48 @@
+name: '美团 · 签到领券'
+desc: '美团 App 签到 / 活动 / 领券自动化：红包签到（evolve signpost 重放）、天天神券（签到领豆 / 必中符 / 浏览 30 豆 / 限时抢红包）、小象超市买菜币（签到 / 分享 / 浏览任务 / 3|7 天礼包）、福利社惠省领券（sendCouponWork），并自动抓取登录 token 与各活动上…'
+category: '签到任务'
+author: '自研（基于美团 App 13.1.202 解包分析与 H5 活动接口复核）'
+
+http:
+  mitm:
+    - 'i.meituan.com'
+    - 'i.waimai.meituan.com'
+    - 'media.meituan.com'
+    - 'mall.meituan.com'
+    - 'market.waimai.meituan.com'
+    - 'promotion.waimai.meituan.com'
+    - 'rights-apigw.meituan.com'
+    - 'mediacps.meituan.com'
+    - 'npay.meituan.com'
+  script:
+    - match: '^https://(i\.meituan\.com|i\.waimai\.meituan\.com|media\.meituan\.com|mall\.meituan\.com|market\.waimai\.meituan\.com|promotion\.waimai\.meituan\.com|rights-apigw\.meituan\.com|mediacps\.meituan\.com)/'
+      name: meituan_cookie
+      type: request
+      require-body: true
+      timeout: 15
+      max-size: 131072
+      argument: 'Capture=1&Learn=1'
+    - match: '^https://(npay\.meituan\.com/resource/|i\.meituan\.com/awp/hfe/block/index\.html|mall\.meituan\.com/ssr/mall-fe-c-ssr/checkin/index\.html|market\.waimai\.meituan\.com/)'
+      name: meituan_panel
+      type: response
+      require-body: true
+      timeout: 15
+      max-size: 262144
+
+cron:
+  script:
+    - name: meituan_sign
+      cron: '5 8 * * *'
+      timeout: 300
+      argument: 'Tasks=all'
+
+script-providers:
+  meituan_cookie:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_cookie.js
+    interval: 3600
+  meituan_sign:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_sign.js
+    interval: 3600
+  meituan_panel:
+    url: https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/meituan_panel.js
+    interval: 3600
