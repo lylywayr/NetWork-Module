@@ -110,6 +110,7 @@ def check_anchors(name, rules):
 # 上游清单覆盖不到的固定补充（v2fly 用 regexp 表达、Surge 不支持正则的条目，
 # 以及必须早于 DOMAIN-SUFFIX,cn 命中的中国区域名）
 EXTRA = {
+    "AIGC":    ["DOMAIN-SUFFIX,hey-momo.com"],
     "Game":    ["DOMAIN-SUFFIX,epicgames-download1.akamaized.net",
                 "DOMAIN-SUFFIX,epicgames.com.edgesuite.net"],
     "Twitter": ["DOMAIN-SUFFIX,x.com.cn",
