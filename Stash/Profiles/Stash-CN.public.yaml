@@ -1,0 +1,697 @@
+# ============================================================
+# Stash-CN —— 由本机 Surge-CN.conf 适配（2027-01-01）
+# 适配说明：Surge 的 .sgmodule 模块没有搬过来（模块先不适配），
+#   所以这里只有主配置：节点 / 策略组 / 规则 / DNS / MTProto / MITM 证书。
+#   对应关系见 Stash/Profiles/README.md。
+# ============================================================
+
+mode: rule
+log-level: info
+ipv6: true
+
+# ---------- DNS（Surge: dns-server = 223.5.5.5, 119.29.29.29）----------
+dns:
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  # Surge [Host] 的 server:system → Stash nameserver-policy
+  nameserver-policy:
+    '*.lan': system
+    '*.local': system
+    '*.home': system
+    '*.bogon': system
+    'miwifi.com': system
+    '*.miwifi.com': system
+  # Surge always-real-ip → Stash fake-ip-filter
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '*.home'
+    - '*.bogon'
+    - '*.msftncsi.com'
+    - '*.msftconnecttest.com'
+    - '*.srv.nintendo.net'
+    - '*.stun.playstation.net'
+    - 'xbox.*.microsoft.com'
+    - '*.xboxlive.com'
+    - '*.battlenet.com.cn'
+    - '*.battlenet.com'
+    - '*.blzstatic.cn'
+    - '*.battle.net'
+    - '*.turn.twilio.com'
+    - '*.stun.twilio.com'
+    - stun.syncthing.net
+    - 'stun.*'
+    - '127.*.*.*.sslip.io'
+    - '127-*-*-*.sslip.io'
+    - '*.127.*.*.*.sslip.io'
+    - '*-127-*-*-*.sslip.io'
+    - '127.*.*.*.nip.io'
+    - '127-*-*-*.nip.io'
+    - '*.127.*.*.*.nip.io'
+    - '*-127-*-*-*.nip.io'
+
+# ---------- 节点（Surge [Proxy] + [WireGuard] + [Tailscale]）----------
+proxies:
+  - name: SS-Home
+    type: ss
+    server: <REDACTED-HOST>
+    port: 51827
+    cipher: chacha20-ietf-poly1305
+    password: <REDACTED>
+    udp: true
+  - name: TS-Home
+    type: tailscale
+    hostname: surge-iphone
+    control-url: 'https://controlplane.tailscale.com'
+    # Surge 的 interactive-login：不写 auth-key，首次在 Stash 节点菜单 → Tailscale 页面登录
+  - name: JP-REALITY
+    type: vless
+    server: <REDACTED-HOST>
+    port: 11443
+    uuid: <REDACTED>
+    sni: <REDACTED-HOST>
+    flow: xtls-rprx-vision
+    reality-opts:
+      public-key: <REDACTED>
+      short-id: 8f6a05524a2bf160
+  - name: JP-Snell-58848
+    type: snell
+    server: <REDACTED-HOST>
+    port: 58848
+    psk: <REDACTED>
+    version: 4
+    obfs-opts:
+      mode: http
+      host: www.bing.com
+  - name: JP-Trojan-2053
+    type: trojan
+    server: <REDACTED-HOST>
+    port: 2053
+    password: <REDACTED>
+    sni: <REDACTED-HOST>
+    udp: true
+    network: ws
+    ws-opts:
+      path: /trojanws
+      headers:
+        Host: <REDACTED-HOST>
+  - name: SS-Home-Dual
+    type: ss
+    server: <REDACTED-HOST>
+    port: 51827
+    cipher: chacha20-ietf-poly1305
+    password: <REDACTED>
+    udp: true
+  - name: WG-Home
+    type: wireguard
+    server: <REDACTED-HOST>
+    port: 50165
+    ip: 10.88.0.3
+    ipv6: 'fd88:88::3'
+    private-key: <REDACTED>
+    public-key: <REDACTED>
+    preshared-key: <REDACTED>
+    mtu: 1380
+    keepalive: 25
+  - name: TS-Work
+    type: tailscale
+    auth-key: <REDACTED>
+    hostname: surge-iphone
+    auto-route-disabled: true
+  - name: UR-AZ-CenturyLink
+    type: http
+    server: <REDACTED-HOST>
+    port: 7131
+    tls: true
+  - name: mitmhub
+    type: http
+    server: <REDACTED-HOST>
+    port: 8888
+    dialer-proxy: 回家专线
+
+# ---------- 订阅（Surge policy-path → Stash proxy-providers）----------
+proxy-providers:
+  我的节点订阅:
+    url: '<REDACTED-SUBSCRIPTION-URL>'
+    interval: 86400
+    # Sub-Store 按 User-Agent 选输出格式：UA 带 Stash 时返回 proxies: YAML
+    headers:
+      User-Agent: Stash
+    benchmark-url: 'http://connect.rom.miui.com/generate_204'
+    benchmark-timeout: 8
+  优选加速订阅:
+    url: '<REDACTED-SUBSCRIPTION-URL>'
+    interval: 86400
+    # 该订阅只在 Clash/mihomo UA 下返回 Clash YAML（含 proxies）；Stash UA 返回 base64 节点串，proxy-provider 用不了
+    headers:
+      User-Agent: mihomo
+    benchmark-url: 'http://connect.rom.miui.com/generate_204'
+    benchmark-timeout: 8
+
+# ---------- 策略组（Surge [Proxy Group]）----------
+proxy-groups:
+  - name: 回家专线
+    type: select
+    proxies:
+      - SS-Home
+      - WG-Home
+      - TS-Home
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/WiFi.png'
+  - name: 回家判断
+    type: select
+    proxies:
+      - 回家专线
+      - DIRECT
+    ssid-policy:
+      Xiaomi_619F: DIRECT
+      default: 回家专线
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/WiFi.png'
+  - name: 电报信息
+    type: select
+    proxies:
+      - 双栈新国
+      - 双栈日本
+      - 双栈美国
+      - 双栈香港
+      - JP-Snell-58848
+      - JP-REALITY
+      - JP-Trojan-2053
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png'
+  - name: 推特X
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 香港节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png'
+  - name: 苹果服务
+    type: select
+    proxies:
+      - DIRECT
+      - 美国节点
+      - 日本节点
+      - 香港节点
+      - 台湾节点
+      - 新国节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png'
+  - name: 油管影音
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 香港节点
+      - 台湾节点
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png'
+  - name: 抖音国际
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png'
+  - name: 哔哩哔哩
+    type: select
+    proxies:
+      - DIRECT
+      - 香港节点
+      - 台湾节点
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/bilibili.png'
+  - name: 谷歌服务
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 香港节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Orz-3/mini/master/Color/Google.png'
+  - name: 智能助理
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ChatGPT.png'
+  - name: 游戏平台
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 香港节点
+      - 新国节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png'
+  - name: 代码仓库
+    type: select
+    proxies:
+      - 美国节点
+      - 日本节点
+      - 新国节点
+      - 香港节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/GitHub.png'
+  - name: 微软服务
+    type: select
+    proxies:
+      - DIRECT
+      - 美国节点
+      - 香港节点
+      - 日本节点
+      - 新国节点
+      - 台湾节点
+      - 兜底出口
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png'
+  - name: 兜底出口
+    type: select
+    proxies:
+      - 新国节点
+      - 日本节点
+      - 美国节点
+      - 香港节点
+      - 台湾节点
+      - 优选加速
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Surge.png'
+  - name: 我的节点
+    type: select
+    use:
+      - 我的节点订阅
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Select.png'
+  - name: 自建节点
+    type: select
+    proxies:
+      - JP-REALITY
+      - JP-Trojan-2053
+      - JP-Snell-58848
+      - UR-AZ-CenturyLink
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Proxy.png'
+  - name: 优选加速
+    type: select
+    use:
+      - 优选加速订阅
+    icon: 'https://raw.githubusercontent.com/fmz200/wool_scripts/main/icons/apps/Cloudflare.png'
+  - name: 新国节点
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '(🇸🇬)|(新加坡)|(Singapore)|(SG)'
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Country-Singapore.png'
+  - name: 日本节点
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '(🇯🇵)|(日本)|(Japan)|(JP)'
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Country-Japan.png'
+  - name: 美国节点
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '(🇺🇸)|(美国)|(States)|(US)'
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Country-United_States.png'
+  - name: 香港节点
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '(🇭🇰)|(香港)|(Hong)|(HK)'
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Country-Hong_Kong.png'
+  - name: 台湾节点
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '(台湾)|(Taiwan)|(TW)'
+    icon: 'https://raw.githubusercontent.com/Rabbit-Spec/Surge/Master/Conf/icon/Country-China.png'
+  - name: 双栈新国
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '新加坡.*V6'
+    # icon 略：Surge/Profiles/icons/v9/*.png 在本仓不存在（404）
+  - name: 双栈日本
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '日本.*V6'
+    # icon 略：Surge/Profiles/icons/v9/*.png 在本仓不存在（404）
+  - name: 双栈美国
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '美国.*V6'
+    # icon 略：Surge/Profiles/icons/v9/*.png 在本仓不存在（404）
+  - name: 双栈香港
+    type: smart
+    use:
+      - 我的节点订阅
+    filter: '香港.*V6'
+    # icon 略：Surge/Profiles/icons/v9/*.png 在本仓不存在（404）
+
+# ---------- 规则集（在线）----------
+rule-providers:
+  AWAvenue-Ads:
+    behavior: domain
+    format: yaml
+    url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml'
+    interval: 86400
+  Telegram-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.domain.list'
+    interval: 86400
+  Telegram-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.ip.list'
+    interval: 86400
+  Telegram-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.misc.list'
+    interval: 86400
+  Twitter-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.domain.list'
+    interval: 86400
+  Twitter-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.ip.list'
+    interval: 86400
+  Twitter-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.misc.list'
+    interval: 86400
+  Apple-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.domain.list'
+    interval: 86400
+  Apple-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.ip.list'
+    interval: 86400
+  Apple-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.misc.list'
+    interval: 86400
+  YouTube-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.domain.list'
+    interval: 86400
+  YouTube-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.ip.list'
+    interval: 86400
+  YouTube-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.misc.list'
+    interval: 86400
+  TikTok-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/TikTok.domain.list'
+    interval: 86400
+  TikTok-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/TikTok.misc.list'
+    interval: 86400
+  BiliBili-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.domain.list'
+    interval: 86400
+  BiliBili-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.ip.list'
+    interval: 86400
+  BiliBili-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.misc.list'
+    interval: 86400
+  Gemini-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Gemini.domain.list'
+    interval: 86400
+  Gemini-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Gemini.misc.list'
+    interval: 86400
+  Google-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.domain.list'
+    interval: 86400
+  Google-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.ip.list'
+    interval: 86400
+  Google-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.misc.list'
+    interval: 86400
+  AIGC-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.domain.list'
+    interval: 86400
+  AIGC-ip:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.ip.list'
+    interval: 86400
+  AIGC-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.misc.list'
+    interval: 86400
+  GameCN-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameCN.domain.list'
+    interval: 86400
+  GameIntl-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameIntl.domain.list'
+    interval: 86400
+  GitHub-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GitHub.domain.list'
+    interval: 86400
+  GitHub-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GitHub.misc.list'
+    interval: 86400
+  Microsoft-domain:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Microsoft.domain.list'
+    interval: 86400
+  Microsoft-misc:
+    behavior: classical
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Microsoft.misc.list'
+    interval: 86400
+  ChinaDomains:
+    behavior: domain
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaDomains.domain.list'
+    interval: 86400
+  ChinaCIDR:
+    behavior: ipcidr
+    format: text
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaCIDR.ip.list'
+    interval: 86400
+
+# ---------- 规则（Surge [Rule] 原顺序；顺序即优先级）----------
+rules:
+  # Surge skip-proxy（这些地址不走代理）→ 顶部 DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,162.14.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,211.99.96.0/19,DIRECT,no-resolve
+  - IP-CIDR,162.159.192.0/24,DIRECT,no-resolve
+  - IP-CIDR,162.159.193.0/24,DIRECT,no-resolve
+  - IP-CIDR,162.159.195.0/24,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - DOMAIN,localhost,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN,captive.apple.com,DIRECT
+  - DOMAIN,passenger.t3go.cn,DIRECT
+  - DOMAIN-SUFFIX,ccb.com,DIRECT
+  - DOMAIN,wxh.wo.cn,DIRECT
+  - DOMAIN-SUFFIX,abcchina.com,DIRECT
+  - DOMAIN-SUFFIX,abcchina.com.cn,DIRECT
+  # 广告拦截（AWAvenue，pre-matching；Surge 的 extended-matching 在 Stash 无对应，去掉）
+  - RULE-SET,AWAvenue-Ads,REJECT,pre-matching
+  - IP-CIDR,10.1.4.0/24,TS-Work,no-resolve
+  - DOMAIN-SUFFIX,tail274575.ts.net,TS-Work
+  - IP-CIDR,192.168.31.0/24,回家判断,no-resolve
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,0.0.0.0/8,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT
+  - IP-CIDR,100.64.0.0/10,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT
+  - IP-CIDR,169.254.0.0/16,DIRECT
+  - IP-CIDR,172.16.0.0/12,DIRECT
+  - IP-CIDR,192.0.0.0/24,DIRECT
+  - IP-CIDR,192.0.2.0/24,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT
+  - IP-CIDR,224.0.0.0/4,DIRECT
+  - IP-CIDR6,::1/128,DIRECT
+  - IP-CIDR6,fc00::/7,DIRECT
+  - IP-CIDR6,fe80::/10,DIRECT
+  - DOMAIN,api.smoot.apple.com,DIRECT
+  - DOMAIN,captive.apple.com,DIRECT
+  - DOMAIN,xp.apple.com,DIRECT
+  - DOMAIN,configuration.apple.com,DIRECT
+  - DOMAIN,guzzoni.apple.com,DIRECT
+  - DOMAIN,smp-device-content.apple.com,DIRECT
+  - DOMAIN,aod.itunes.apple.com,DIRECT
+  - DOMAIN,mesu.apple.com,DIRECT
+  - DOMAIN,api.smoot.apple.cn,DIRECT
+  - DOMAIN,gs-loc.apple.com,DIRECT
+  - DOMAIN,mvod.itunes.apple.com,DIRECT
+  - DOMAIN,streamingaudio.itunes.apple.com,DIRECT
+  - DOMAIN-SUFFIX,ess.apple.com,DIRECT
+  - DOMAIN-SUFFIX,push-apple.com.akadns.net,DIRECT
+  - DOMAIN-SUFFIX,push.apple.com,DIRECT
+  - DOMAIN-SUFFIX,lcdn-locator.apple.com,DIRECT
+  - DOMAIN-SUFFIX,lcdn-registration.apple.com,DIRECT
+  - DOMAIN-SUFFIX,ls.apple.com,DIRECT
+  - PROCESS-NAME,trustd,DIRECT
+  - PROCESS-NAME,netbiosd,DIRECT
+  - DOMAIN-SUFFIX,hey-momo.com,智能助理
+  - PROTOCOL,MTPROTO,电报信息
+  - RULE-SET,Telegram-domain,电报信息
+  - RULE-SET,Telegram-ip,电报信息
+  - RULE-SET,Telegram-misc,电报信息
+  - RULE-SET,Twitter-domain,推特X
+  - RULE-SET,Twitter-ip,推特X
+  - RULE-SET,Twitter-misc,推特X
+  - RULE-SET,Apple-domain,苹果服务
+  - RULE-SET,Apple-ip,苹果服务
+  - RULE-SET,Apple-misc,苹果服务
+  - RULE-SET,YouTube-domain,油管影音
+  - RULE-SET,YouTube-ip,油管影音
+  - RULE-SET,YouTube-misc,油管影音
+  - RULE-SET,TikTok-domain,抖音国际
+  - RULE-SET,TikTok-misc,抖音国际
+  - RULE-SET,BiliBili-domain,哔哩哔哩
+  - RULE-SET,BiliBili-ip,哔哩哔哩
+  - RULE-SET,BiliBili-misc,哔哩哔哩
+  - RULE-SET,Gemini-domain,谷歌服务
+  - RULE-SET,Gemini-misc,谷歌服务
+  - RULE-SET,Google-domain,谷歌服务
+  - RULE-SET,Google-ip,谷歌服务
+  - RULE-SET,Google-misc,谷歌服务
+  - RULE-SET,AIGC-domain,智能助理
+  - RULE-SET,AIGC-ip,智能助理
+  - RULE-SET,AIGC-misc,智能助理
+  - RULE-SET,GameCN-domain,DIRECT
+  - RULE-SET,GameIntl-domain,游戏平台
+  - RULE-SET,GitHub-domain,代码仓库
+  - RULE-SET,GitHub-misc,代码仓库
+  - RULE-SET,Microsoft-domain,微软服务
+  - RULE-SET,Microsoft-misc,微软服务
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - RULE-SET,ChinaDomains,DIRECT
+  - RULE-SET,ChinaCIDR,DIRECT
+  - IP-CIDR6,2408:80f1::/32,DIRECT,no-resolve
+  - IP-CIDR6,2408:873d::/32,DIRECT,no-resolve
+  - IP-CIDR6,2408:8756::/32,DIRECT,no-resolve
+  - IP-CIDR6,2408:8720::/32,DIRECT,no-resolve
+  - IP-CIDR6,2408:8706::/32,DIRECT,no-resolve
+  - IP-CIDR6,2408:8711::/32,DIRECT,no-resolve
+  - MATCH,兜底出口
+
+# ---------- MTProto 代理服务器（Surge [MTProto]）----------
+mtproto:
+  port: 5753
+  secret: <REDACTED>
+  ipv6: true
+  # Surge interface=127.0.0.1 只能回环；Stash 同时监听回环和局域网（受 App「允许外部访问」控制）
+
+# ---------- MITM（Surge [MITM] ca-p12 原样沿用，设备已信任该 CA）----------
+http:
+  ca: <REDACTED>
+  ca-passphrase: <REDACTED>
+  # 模块未适配，暂时没有 MitM 主机；以后把模块的 hostname 填到这里
+  mitm: []
+

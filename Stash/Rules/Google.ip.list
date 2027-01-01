@@ -1,0 +1,8 @@
+# NAME: Google（Stash 规则集 · ip）
+# SOURCE: Surge/Rules/iOS/Google.list（同源，改一处要同步另一处）
+# BEHAVIOR: ipcidr · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 2
+
+173.194.0.0/16
+74.125.0.0/16

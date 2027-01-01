@@ -1,0 +1,13 @@
+# NAME: Microsoft（Stash 规则集 · misc）
+# SOURCE: Surge/Rules/iOS/Microsoft.list（同源，改一处要同步另一处）
+# BEHAVIOR: classical · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 7
+
+DOMAIN-KEYWORD,microsoft
+DOMAIN-KEYWORD,1drv
+DOMAIN-KEYWORD,onedrive
+DOMAIN-KEYWORD,skydrive
+USER-AGENT,microsoft*
+USER-AGENT,onedrive*
+USER-AGENT,onedriveiosapp*

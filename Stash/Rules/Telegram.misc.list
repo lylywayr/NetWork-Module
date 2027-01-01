@@ -1,0 +1,12 @@
+# NAME: Telegram（Stash 规则集 · misc）
+# SOURCE: Surge/Rules/iOS/Telegram.list（同源，改一处要同步另一处）
+# BEHAVIOR: classical · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 6
+
+DOMAIN-KEYWORD,nicegram
+IP-ASN,211157
+IP-ASN,44907
+IP-ASN,59930
+IP-ASN,62014
+IP-ASN,62041

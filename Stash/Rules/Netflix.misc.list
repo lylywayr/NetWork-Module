@@ -1,0 +1,11 @@
+# NAME: Netflix（Stash 规则集 · misc）
+# SOURCE: Surge/Rules/iOS/Netflix.list（同源，改一处要同步另一处）
+# BEHAVIOR: classical · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 5
+
+DOMAIN-KEYWORD,apiproxy-device-prod-nlb-
+DOMAIN-KEYWORD,dualstack.apiproxy-
+DOMAIN-KEYWORD,dualstack.ichnaea-web-
+DOMAIN-KEYWORD,netflixdnstest
+USER-AGENT,argo*

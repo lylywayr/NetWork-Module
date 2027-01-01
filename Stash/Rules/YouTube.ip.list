@@ -1,0 +1,9 @@
+# NAME: YouTube（Stash 规则集 · ip）
+# SOURCE: Surge/Rules/iOS/YouTube.list（同源，改一处要同步另一处）
+# BEHAVIOR: ipcidr · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 3
+
+172.110.32.0/21
+216.73.80.0/20
+2620:120:e000::/40

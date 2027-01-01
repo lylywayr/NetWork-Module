@@ -1,0 +1,38 @@
+# NAME: Apple（Stash 规则集 · misc）
+# SOURCE: Surge/Rules/iOS/Apple.list（同源，改一处要同步另一处）
+# BEHAVIOR: classical · FORMAT: text
+# SYNCED: 2027-01-01 10:54:51 +0800
+# TOTAL: 32
+
+DOMAIN-KEYWORD,apple.com.akadns.net
+DOMAIN-KEYWORD,icloud.com.akadns.net
+DOMAIN-KEYWORD,icoudo
+DOMAIN-KEYWORD,icoudos
+DOMAIN-KEYWORD,testflight
+USER-AGENT,applenews*
+USER-AGENT,appletv*
+USER-AGENT,com.apple.news*
+USER-AGENT,com.apple.trustd*
+USER-AGENT,com.apple.tv*
+DOMAIN-KEYWORD,apple-support.akadns.net
+DOMAIN-KEYWORD,apple.com.edgekey.net
+DOMAIN-KEYWORD,buy.itunes.apple.com
+DOMAIN-KEYWORD,smp-device
+USER-AGENT,*findmyiphone?
+USER-AGENT,*music?
+USER-AGENT,*weatherfoundation*
+USER-AGENT,*com.apple.maps?
+USER-AGENT,*com.apple.mobileme.fmip1
+USER-AGENT,fmdclient*
+USER-AGENT,fmfd*
+USER-AGENT,findmyfriends*
+USER-AGENT,findmyiphone*
+USER-AGENT,maps*
+USER-AGENT,wallet*
+USER-AGENT,com.apple.maps
+USER-AGENT,com.apple.appstored*
+USER-AGENT,fmflocatord*
+USER-AGENT,geod*
+USER-AGENT,locationd*
+USER-AGENT,passd*
+USER-AGENT,music*

@@ -1,0 +1,30 @@
+# NAME: Gemini（Stash 规则集 · domain）
+# SOURCE: Surge/Rules/iOS/Gemini.list（同源，改一处要同步另一处）
+# BEHAVIOR: domain · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 24
+
++.bard.google.com
++.deepmind.com
++.deepmind.google
++.gemini.google.com
++.generativeai.google
++.proactivebackend-pa.googleapis.com
++.apis.google.com
+ai.google.dev
+alkalicore-pa.clients6.google.com
+alkalimakersuite-pa.clients6.google.com
+webchannel-alkalimakersuite-pa.clients6.google.com
+geminiweb-pa.clients.google.com
+geminiweb-pa.clients6.google.com
+appsgenaiserver-pa.clients.google.com
+appsgenaiserver-pa.clients6.google.com
+appsgenaiserver-pa.googleapis.com
+cloudaicompanion.googleapis.com
+cloudcode-pa.googleapis.com
+daily-cloudcode-pa.googleapis.com
+notebooklm-pa.googleapis.com
+notebooklm.googleapis.com
+antigravity-pa.googleapis.com
+antigravity.googleapis.com
+makersuite.google.com

@@ -1,0 +1,12 @@
+# NAME: Twitter（Stash 规则集 · ip）
+# SOURCE: Surge/Rules/iOS/Twitter.list（同源，改一处要同步另一处）
+# BEHAVIOR: ipcidr · FORMAT: text
+# SYNCED: 2027-01-01 10:54:52 +0800
+# TOTAL: 6
+
+192.133.76.0/22
+199.59.148.0/22
+199.96.56.0/21
+202.160.128.0/22
+209.237.192.0/19
+69.195.160.0/19
