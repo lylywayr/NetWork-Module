@@ -409,170 +409,80 @@ rule-providers:
     format: yaml
     url: 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml'
     interval: 86400
-  Telegram-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.domain.list'
-    interval: 86400
-  Telegram-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.ip.list'
-    interval: 86400
-  Telegram-misc:
+  Telegram:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Telegram.list'
     interval: 86400
-  Twitter-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.domain.list'
-    interval: 86400
-  Twitter-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.ip.list'
-    interval: 86400
-  Twitter-misc:
+  Twitter:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Twitter.list'
     interval: 86400
-  Apple-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.domain.list'
-    interval: 86400
-  Apple-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.ip.list'
-    interval: 86400
-  Apple-misc:
+  Apple:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Apple.list'
     interval: 86400
-  YouTube-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.domain.list'
-    interval: 86400
-  YouTube-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.ip.list'
-    interval: 86400
-  YouTube-misc:
+  YouTube:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/YouTube.list'
     interval: 86400
-  TikTok-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/TikTok.domain.list'
-    interval: 86400
-  TikTok-misc:
+  TikTok:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/TikTok.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/TikTok.list'
     interval: 86400
-  BiliBili-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.domain.list'
-    interval: 86400
-  BiliBili-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.ip.list'
-    interval: 86400
-  BiliBili-misc:
+  BiliBili:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/BiliBili.list'
     interval: 86400
-  Gemini-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Gemini.domain.list'
-    interval: 86400
-  Gemini-misc:
+  Gemini:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Gemini.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Gemini.list'
     interval: 86400
-  Google-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.domain.list'
-    interval: 86400
-  Google-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.ip.list'
-    interval: 86400
-  Google-misc:
+  Google:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Google.list'
     interval: 86400
-  AIGC-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.domain.list'
-    interval: 86400
-  AIGC-ip:
-    behavior: ipcidr
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.ip.list'
-    interval: 86400
-  AIGC-misc:
+  AIGC:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/AIGC.list'
     interval: 86400
-  GameCN-domain:
+  GameCN:
     behavior: domain
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameCN.domain.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameCN.list'
     interval: 86400
-  GameIntl-domain:
+  GameIntl:
     behavior: domain
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameIntl.domain.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GameIntl.list'
     interval: 86400
-  GitHub-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GitHub.domain.list'
-    interval: 86400
-  GitHub-misc:
+  GitHub:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GitHub.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/GitHub.list'
     interval: 86400
-  Microsoft-domain:
-    behavior: domain
-    format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Microsoft.domain.list'
-    interval: 86400
-  Microsoft-misc:
+  Microsoft:
     behavior: classical
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Microsoft.misc.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/Microsoft.list'
     interval: 86400
   ChinaDomains:
     behavior: domain
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaDomains.domain.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaDomains.list'
     interval: 86400
   ChinaCIDR:
     behavior: ipcidr
     format: text
-    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaCIDR.ip.list'
+    url: 'https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Stash/Rules/ChinaCIDR.list'
     interval: 86400
 
 # ---------- 规则（Surge [Rule] 原顺序；顺序即优先级）----------
@@ -639,37 +549,19 @@ rules:
   - PROCESS-NAME,netbiosd,DIRECT
   - DOMAIN-SUFFIX,hey-momo.com,智能助理
   - PROTOCOL,MTPROTO,电报信息
-  - RULE-SET,Telegram-domain,电报信息
-  - RULE-SET,Telegram-ip,电报信息
-  - RULE-SET,Telegram-misc,电报信息
-  - RULE-SET,Twitter-domain,推特X
-  - RULE-SET,Twitter-ip,推特X
-  - RULE-SET,Twitter-misc,推特X
-  - RULE-SET,Apple-domain,苹果服务
-  - RULE-SET,Apple-ip,苹果服务
-  - RULE-SET,Apple-misc,苹果服务
-  - RULE-SET,YouTube-domain,油管影音
-  - RULE-SET,YouTube-ip,油管影音
-  - RULE-SET,YouTube-misc,油管影音
-  - RULE-SET,TikTok-domain,抖音国际
-  - RULE-SET,TikTok-misc,抖音国际
-  - RULE-SET,BiliBili-domain,哔哩哔哩
-  - RULE-SET,BiliBili-ip,哔哩哔哩
-  - RULE-SET,BiliBili-misc,哔哩哔哩
-  - RULE-SET,Gemini-domain,谷歌服务
-  - RULE-SET,Gemini-misc,谷歌服务
-  - RULE-SET,Google-domain,谷歌服务
-  - RULE-SET,Google-ip,谷歌服务
-  - RULE-SET,Google-misc,谷歌服务
-  - RULE-SET,AIGC-domain,智能助理
-  - RULE-SET,AIGC-ip,智能助理
-  - RULE-SET,AIGC-misc,智能助理
-  - RULE-SET,GameCN-domain,DIRECT
-  - RULE-SET,GameIntl-domain,游戏平台
-  - RULE-SET,GitHub-domain,代码仓库
-  - RULE-SET,GitHub-misc,代码仓库
-  - RULE-SET,Microsoft-domain,微软服务
-  - RULE-SET,Microsoft-misc,微软服务
+  - RULE-SET,Telegram,电报信息
+  - RULE-SET,Twitter,推特X
+  - RULE-SET,Apple,苹果服务
+  - RULE-SET,YouTube,油管影音
+  - RULE-SET,TikTok,抖音国际
+  - RULE-SET,BiliBili,哔哩哔哩
+  - RULE-SET,Gemini,谷歌服务
+  - RULE-SET,Google,谷歌服务
+  - RULE-SET,AIGC,智能助理
+  - RULE-SET,GameCN,DIRECT
+  - RULE-SET,GameIntl,游戏平台
+  - RULE-SET,GitHub,代码仓库
+  - RULE-SET,Microsoft,微软服务
   - DOMAIN-SUFFIX,cn,DIRECT
   - RULE-SET,ChinaDomains,DIRECT
   - RULE-SET,ChinaCIDR,DIRECT

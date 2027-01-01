@@ -26,7 +26,7 @@
 | `subnet` 组 | `type: select` + `ssid-policy` | `SSID:Xiaomi_619F` → `Xiaomi_619F: DIRECT`，`default` → `回家专线` |
 | `policy-path`（我的节点 / 优选加速） | `proxy-providers` + `use` | 我的节点：Sub-Store 按 UA 选格式，加 `User-Agent: Stash`；优选加速：只在 `mihomo` UA 下返回 Clash YAML，加 `User-Agent: mihomo` |
 | `smart` 组（include-other-group + policy-regex-filter） | `type: smart` + `use: 我的节点订阅` + `filter` | 过滤正则原样 |
-| `[Rule]` `RULE-SET`（本仓 iOS 清单） | `rule-providers` + `RULE-SET` | 指向 `Stash/Rules/*.list`（按 domain / ip / misc 拆分，`behavior` 对应） |
+| `[Rule]` `RULE-SET`（本仓 iOS 清单） | `rule-providers` + `RULE-SET` | 一条清单一个 `Stash/Rules/<名称>.list`：纯域名→`domain`、纯 IP→`ipcidr`、混合→`classical`（官方 support 内容 = 任意规则类型，域名+IP 可同集，不拆） |
 | `RULE-SET` AWAvenue | `AWAvenue-Ads`（domain / yaml） | 用上游官方 Clash 域名版；Surge 版里的 13 条 IP-CIDR、4 条 DOMAIN-KEYWORD 不在域名版里 |
 | `RULE-SET,LAN` / `RULE-SET,SYSTEM` | 展开为 `rules` 条目 | 内容取 Surge 手册当前内置清单（LAN 14 条、SYSTEM 20 条） |
 | `PROTOCOL,MTProto` | `PROTOCOL,MTPROTO` | Stash 协议名大写 |
@@ -47,3 +47,5 @@
 
 - 2027-01-01：首次适配（对应 Surge-CN.conf 2027-01-01 版：11 节、26 个策略组、26 条规则）。
   **同源**：Surge 配置改了以后要手动同步本文件。
+
+- 2027-01-01（同日修订）：规则集改为「一清单一个 rule-provider」（混合清单走 `classical`，不再拆 domain/ip/misc 三个文件）；rule-providers 34 → 16。

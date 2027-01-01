@@ -1,7 +1,7 @@
 # NAME: GameCN（Stash 规则集 · domain）
 # SOURCE: Surge/Rules/iOS/GameCN.list（同源，改一处要同步另一处）
 # BEHAVIOR: domain · FORMAT: text
-# SYNCED: 2027-01-01 10:54:52 +0800
+# SYNCED: 2027-01-01 11:14:31 +0800
 # TOTAL: 35
 
 +.bluearchive-cn.com

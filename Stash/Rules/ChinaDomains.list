@@ -1,7 +1,7 @@
 # NAME: ChinaDomains（Stash 规则集 · domain）
 # SOURCE: Surge/Rules/iOS/ChinaDomains.dset（同源，改一处要同步另一处）
 # BEHAVIOR: domain · FORMAT: text
-# SYNCED: 2027-01-01 10:55:05 +0800
+# SYNCED: 2027-01-01 11:14:30 +0800
 # TOTAL: 110055
 
 +.0.zone

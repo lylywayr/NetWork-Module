@@ -1,8 +1,8 @@
-# NAME: GameIntl（Stash 规则集 · domain）
-# SOURCE: Surge/Rules/iOS/GameIntl.list（同源，改一处要同步另一处）
+# NAME: Game（Stash 规则集 · domain）
+# SOURCE: Surge/Rules/iOS/Game.list（同源，改一处要同步另一处）
 # BEHAVIOR: domain · FORMAT: text
-# SYNCED: 2027-01-01 10:54:52 +0800
-# TOTAL: 849
+# SYNCED: 2027-01-01 11:14:31 +0800
+# TOTAL: 881
 
 +.100classicbooks.com
 +.2k.com
@@ -59,6 +59,7 @@
 +.blizzard.com
 +.blizzardgearstore.com
 +.blox.com
++.bluearchive-cn.com
 +.bluearchive.jp
 +.blz-contentstack.com
 +.bohemia.net
@@ -90,6 +91,7 @@
 +.clashofclans.com
 +.clashroyale.com
 +.clashroyaleapp.com
++.client-update.queniuqe.com
 +.cncrivals.com
 +.commandandconquer.com
 +.conquerwithcharacter.com
@@ -98,6 +100,8 @@
 +.crossout.net
 +.crsed.net
 +.crysis.jp
++.csgo.com.cn
++.csgo.wmsj.cn
 +.cubicmotion.com
 +.cubicodyssey.game
 +.curseforge.com
@@ -124,16 +128,21 @@
 +.diddykongracing.com
 +.dinopoloclub.com
 +.dkr.com
++.dl.steam.clngaa.com
 +.dodi-repacks.download
 +.dodi-repacks.site
 +.donkeykongcountryreturns.com
 +.doom.com
 +.dota2.com
++.dota2.com.cn
++.dota2.wmsj.cn
 +.dragonage.com
 +.dragonagekeep.com
 +.dragonagemovie.com
 +.drmario-world.com
++.dungeonkeeper.cn
 +.dungeonkeeper.com
++.dungeonkeeper.com.cn
 +.ea-anz-press.com
 +.ea.com
 +.eaaccess.com
@@ -230,6 +239,7 @@
 +.gogalaxy.com
 +.gooblox.com
 +.gpstatic.com
++.gstore.val.manlaxy.com
 +.hackyourconsole.com
 +.hayday.com
 +.haydaygame.com
@@ -239,6 +249,7 @@
 +.historyofdota.com
 +.historyofdota.net
 +.historyofdota.org
++.honkaiimpact3.com
 +.honkaistarrail.com
 +.hoyo.link
 +.hoyolab.com
@@ -277,6 +288,7 @@
 +.lcsmerch.com
 +.leaguehighschool.com
 +.leagueoflegends.ca
++.leagueoflegends.cn
 +.leagueoflegends.co.kr
 +.leagueoflegends.com
 +.leagueoflegends.info
@@ -287,6 +299,8 @@
 +.leaguesharp.info
 +.leaguoflegends.com
 +.learnwithleague.com
++.legendofzelda.cn
++.legendofzelda.com.cn
 +.limbuscompany.global
 +.limbuscompanyapi.com
 +.limbuscompanycdn.org
@@ -302,6 +316,7 @@
 +.lordofultima.com
 +.loverslab.com
 +.lowiro.com
++.lpl.com.cn
 +.maddenchampionship.com
 +.maddenrewards.com
 +.maddenseason.info
@@ -310,6 +325,8 @@
 +.makearmanotwar.com
 +.marioandluigidreamteam.com
 +.mariobroswii.com
++.mariokart.cn
++.mariokart.com.cn
 +.mariokart7.com
 +.mariokart8.com
 +.mariosupersluggers.com
@@ -318,6 +335,7 @@
 +.masteroforion.com
 +.maxis.com
 +.miitomo.com
++.miitomo.com.cn
 +.miiverse.com
 +.minecraft-services.net
 +.minecraft.net
@@ -342,6 +360,7 @@
 +.mythicentertainment.com
 +.mythicentertainment.net
 +.mythicgames.com
++.n0vadesktop.com
 +.namemc.com
 +.needforspeed.com
 +.needforspeedboost.com
@@ -404,10 +423,13 @@
 +.nintendo3ds.com
 +.nintendodsi.com
 +.nintendoeurope.com
++.nintendolabo.cn
 +.nintendonetwork.net
 +.nintendonyc.com
 +.nintendostore.com
++.nintendoswitch.cn
 +.nintendoswitch.com
++.nintendoswitch.com.cn
 +.nintendoswitch.net
 +.nintendoswitchtogether.com
 +.nintendowii.com
@@ -585,6 +607,8 @@
 +.spyrothedragon.com
 +.squadbusters.com
 +.ssx3.com
++.st.dl.bscstorage.net
++.st.dl.eccdnx.com
 +.st.dl.pinyuncloud.com
 +.star-conflict.com
 +.starcraft.com
@@ -607,6 +631,7 @@
 +.steam.naeu.qtlglb.com
 +.steam.ru.qtlglb.com
 +.steam.tv
++.steamchina.com
 +.steamcommunity.com
 +.steamconnecttest.com
 +.steamcontent.com
@@ -633,9 +658,12 @@
 +.supercellstore.com
 +.supermario.com
 +.supermario3dworld.com
++.supermariobros.com.cn
 +.supermariogalaxy.com
 +.supermariorun.com
 +.superpapermario.com
++.supersmashbros.cn
++.supersmashbros.com.cn
 +.supr.cl
 +.supremacy.com
 +.supremacy.net
@@ -732,6 +760,7 @@
 +.xboxab.com
 +.xboxgamepass.com
 +.xboxgamestudios.com
++.xboxlive.cn
 +.xboxlive.com
 +.xboxone.co
 +.xboxone.com
@@ -748,18 +777,20 @@
 +.yogify.com
 +.yoshisnewisland.com
 +.yostar-pictures.co.jp
++.yostar.cn
 +.yostar.co.jp
++.yostar.net
 +.yostarplat.com
 +.yugioh-card.com
 +.zenlesszonezero.com
 +.zynga.com
 +.zyngaplayersupport.com
 +.zyngapoker.com
++.xn--mts47c3w9b1qr.cn
 +.xn--mts47c3w9b1qr.net
 +.msgamestudios.com
 +.epicgames-download1.akamaized.net
 +.epicgames.com.edgesuite.net
-+.epicgames.com.cn
 steamcommunity-a.akamaihd.net.edgesuite.net
 a4e8s8k3.map2.ssl.hwcdn.net
 f3b7q2p3.ssl.hwcdn.net
@@ -805,6 +836,7 @@ eaassets-a.akamaihd.net
 gamedownloads-rockstargames-com.akamaized.net
 gog-cdn-lumen.secure2.footprint.net
 gog-cdn.akamaized.net
+gog.qtlglb.com
 hb.imgix.net
 lazer.ppy.sh
 lolstatic-a.akamaihd.net

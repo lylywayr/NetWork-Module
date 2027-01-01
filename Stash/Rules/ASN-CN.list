@@ -1,7 +1,7 @@
-# NAME: ASN-CN（Stash 规则集 · misc）
+# NAME: ASN-CN（Stash 规则集 · classical）
 # SOURCE: Surge/Rules/iOS/ASN-CN.list（同源，改一处要同步另一处）
 # BEHAVIOR: classical · FORMAT: text
-# SYNCED: 2027-01-01 10:54:51 +0800
+# SYNCED: 2027-01-01 11:14:30 +0800
 # TOTAL: 5510
 
 IP-ASN,1010

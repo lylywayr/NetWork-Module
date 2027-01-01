@@ -1,7 +1,7 @@
-# NAME: ChinaCIDR（Stash 规则集 · ip）
+# NAME: ChinaCIDR（Stash 规则集 · ipcidr）
 # SOURCE: Surge/Rules/iOS/ChinaCIDR.list（同源，改一处要同步另一处）
 # BEHAVIOR: ipcidr · FORMAT: text
-# SYNCED: 2027-01-01 10:54:51 +0800
+# SYNCED: 2027-01-01 11:14:30 +0800
 # TOTAL: 7720
 
 1.0.1.0/24
