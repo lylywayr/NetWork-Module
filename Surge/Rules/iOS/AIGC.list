@@ -3,7 +3,7 @@
 # CONTRIB: repo:previous=403 | geosite:openai=10 | geosite:google-gemini=16 | rule:Rules/AIGC.list=422
 # SYNCED: 2026-12-02 22:24:53 +0000
 # NOTE: 已剔除 PROCESS-NAME，做完全去重与后缀收敛；regexp/include 条目跳过。
-# TOTAL: 405
+# TOTAL: 406
 
 DOMAIN,openaiapi-site.azureedge.net
 DOMAIN,openaiassets.blob.core.windows.net
@@ -410,3 +410,4 @@ DOMAIN-WILDCARD,scontent-*.xx.fbcdn.net
 DOMAIN,7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe
 DOMAIN-SUFFIX,grokusercontent.com
 DOMAIN-SUFFIX,spacexsi.com
+DOMAIN-SUFFIX,hey-momo.com
