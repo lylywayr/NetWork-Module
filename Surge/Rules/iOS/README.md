@@ -11,8 +11,8 @@
 - 上游返回 Forbidden / 空内容 / HTML 错误页时保留旧文件
 - 新结果不足旧文件一半时放弃覆盖（防上游异常导致清单被写坏）
 
-**国内判定不再使用域名或 IP 清单**，全部交给 `GEOIP,CN`（库：Hackl0us/GeoIP2-CN）。因此本目录不含
-`ChinaDomains.dset`、`ChinaCIDR.list`、`Proxy.list`。
+国内直连以 `GEOIP,CN`（库：Hackl0us/GeoIP2-CN）+ 国内 ASN 为主，另保留 `ChinaDomains.dset`（国内域名集）与
+`ChinaCIDR.list`（国内 IP 段）作规则兜底，配置仍引用。
 
 ## 清单
 
@@ -22,6 +22,8 @@
 | `ASN-CN.list` | 国内直连（ASN 判定） |
 | `Apple.list` | 苹果服务 |
 | `BiliBili.list` | 哔哩哔哩 |
+| `ChinaCIDR.list` | 国内 IP 段（直连兜底） |
+| `ChinaDomains.dset` | 国内直连域名集（DOMAIN-SET） |
 | `Game.list` | 游戏源清单（供拆分） |
 | `GameCN.dset` | 国内游戏（直连，Rule 引用此文件） |
 | `GameCN.list` | 国内游戏（拆分产物） |
@@ -61,3 +63,4 @@ DOMAIN-SET,https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/
 - 2026-11-29：新增 `DisneyPlus.list`、`PayPal.list`（Rabbit 原版镜像）。
 - 2026-11-30：`build_ios_rules.py` 改为一律以 geosite 为主源。
 - 2026-12-01：删除 `Proxy.list`、`ChinaDomains.dset`、`ChinaCIDR.list`，国内/被墙判定全部交给 `GEOIP,CN`；配套删除 `ChinaMedia.list`、`DisneyPlus.list`、`PayPal.list`（Rule 未引用）与旧脚本 `sync_ios_rules.py`。
+- 2027-01-02：`AIGC.list` 增补国内厂商国际站（qwen.ai / qwenlm.ai / z.ai，锁国区走海外 AI 组），生成器加「国内 AI 域名不得混入 AIGC」校验；README 补回 `ChinaCIDR.list`、`ChinaDomains.dset` 条目。

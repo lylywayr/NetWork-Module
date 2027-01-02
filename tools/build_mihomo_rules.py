@@ -32,6 +32,11 @@ MAP = {
 # 低于这个条数就判定异常，不覆盖旧文件
 MIN_RULES = {"AIGC": 20, "Gemini": 5, "TikTok": 5, "Telegram": 5, "GitHub": 20, "Twitter": 10}
 
+# 与 build_ios_rules.py 的 EXTRA 对齐：国内厂商国际站（锁国区）归入海外 AI
+EXTRA = {
+    "AIGC": ["DOMAIN-SUFFIX,qwen.ai", "DOMAIN-SUFFIX,qwenlm.ai", "DOMAIN-SUFFIX,z.ai"],
+}
+
 UA = "Mozilla/5.0 (compatible; NetWork-Module build)"
 
 
@@ -60,6 +65,11 @@ def build(name, check_only=False):
     if count < limit:
         print(f"  ! {name} 只有 {count} 条，低于下限 {limit}，不覆盖")
         return False
+
+    extra = [d for d in EXTRA.get(name, []) if f"  - {d}" not in text]
+    if extra:
+        text = text.rstrip("\n") + "\n" + "".join(f"  - {d}\n" for d in extra)
+        count += len(extra)
 
     head = (f"# NAME: {name}（mihomo / Nikki）\n"
             f"# SOURCE: blackmatrix7/ios_rule_script  rule/Clash/{up}/{up}.yaml\n"

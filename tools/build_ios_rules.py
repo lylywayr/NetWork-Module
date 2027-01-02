@@ -84,7 +84,8 @@ FORBIDDEN_DOMAINS = {
     "TikTok":      ["youtube.com", "netflix.com", "bilibili.com"],
     "GitHub":      ["apple.com", "netflix.com"],
     "GlobalMedia": ["bilibili.com", "taobao.com"],
-    "AIGC":        ["taobao.com", "bilibili.com"],
+    # AIGC 不能混入国内站（国内 AI 应留 ChinaDomains 直连）：deepseek.com / kimi.com / chatglm.cn / minimaxi.com / moonshot.cn / doubao.com / tongyi.aliyun.com
+    "AIGC":        ["taobao.com", "bilibili.com", "deepseek.com", "kimi.com", "chatglm.cn", "minimaxi.com", "moonshot.cn", "doubao.com", "tongyi.aliyun.com"],
 }
 
 
@@ -110,7 +111,11 @@ def check_anchors(name, rules):
 # 上游清单覆盖不到的固定补充（v2fly 用 regexp 表达、Surge 不支持正则的条目，
 # 以及必须早于 DOMAIN-SUFFIX,cn 命中的中国区域名）
 EXTRA = {
-    "AIGC":    ["DOMAIN-SUFFIX,hey-momo.com"],
+    # AIGC：国内厂商的国际站（锁国区，需走海外 AI 组）；国内站不在这里，仍由 ChinaDomains 直连
+    "AIGC":    ["DOMAIN-SUFFIX,hey-momo.com",
+                "DOMAIN-SUFFIX,qwen.ai",
+                "DOMAIN-SUFFIX,qwenlm.ai",
+                "DOMAIN-SUFFIX,z.ai"],
     "Game":    ["DOMAIN-SUFFIX,epicgames-download1.akamaized.net",
                 "DOMAIN-SUFFIX,epicgames.com.edgesuite.net"],
     "Twitter": ["DOMAIN-SUFFIX,x.com.cn",

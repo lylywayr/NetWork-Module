@@ -1,6 +1,6 @@
 # NAME: AIGC（mihomo / Nikki）
 # SOURCE: blackmatrix7/ios_rule_script  rule/Clash/OpenAI/OpenAI.yaml
-# TOTAL: 34
+# TOTAL: 37
 # NOTE: 由 tools/build_mihomo_rules.py 生成，勿手改
 # NAME: OpenAI
 # AUTHOR: blackmatrix7
@@ -48,3 +48,6 @@ payload:
   - IP-CIDR,24.199.123.28/32
   - IP-CIDR,64.23.132.171/32
   - IP-ASN,20473
+  - DOMAIN-SUFFIX,qwen.ai
+  - DOMAIN-SUFFIX,qwenlm.ai
+  - DOMAIN-SUFFIX,z.ai

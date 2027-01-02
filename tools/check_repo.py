@@ -14,6 +14,7 @@
     python3 tools/check_repo.py Surge      # 只查一个客户端
     python3 tools/check_repo.py --strict   # 外链也算 error（本地化完成后启用）
     python3 tools/check_repo.py --skip-refs  # 跳过本仓 raw 地址存活检查（提交前用）
+    python3 tools/check_repo.py --skip-refs --rules-only  # 只查规则清单文档/产物（规则生成流水线用）
 退出码 0 = 通过（可有 warning），1 = 有 error。
 """
 import hashlib
@@ -584,27 +585,36 @@ def check_external_scripts():
 
 STRICT = "--strict" in sys.argv
 SKIP_REFS = "--skip-refs" in sys.argv
+RULES_ONLY = "--rules-only" in sys.argv
 
 
 def main():
     only = next((a for a in sys.argv[1:] if not a.startswith("-")), None)
-    if not only:
-        check_top_dirs()
-    for client, suffix in CLIENTS.items():
-        if only and client != only:
-            continue
-        check_client(client, suffix)
-    check_raw_refs()
-    if not only:
-        check_module_categories()
-        check_workflows()
-        check_external_scripts()
-        check_module_layout()
-        check_link_layout()
+    if RULES_ONLY:
+        # 规则生成流水线专用：只查规则清单文档 / 产物一致性，
+        # 不因模块目录等存量问题阻塞每日规则生成
         check_rules_docs()
         check_rule_artifacts()
         if not SKIP_REFS:
             check_rule_refs()
+    else:
+        if not only:
+            check_top_dirs()
+        for client, suffix in CLIENTS.items():
+            if only and client != only:
+                continue
+            check_client(client, suffix)
+        check_raw_refs()
+        if not only:
+            check_module_categories()
+            check_workflows()
+            check_external_scripts()
+            check_module_layout()
+            check_link_layout()
+            check_rules_docs()
+            check_rule_artifacts()
+            if not SKIP_REFS:
+                check_rule_refs()
 
     if UNLOCALIZED:
         UNLOCALIZED.sort(key=lambda x: -x[1])
