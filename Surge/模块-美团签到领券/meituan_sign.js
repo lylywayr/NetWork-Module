@@ -1,29 +1,25 @@
 /* ============================================================
  * 美团 · 签到领券 —— 定时任务脚本（Surge cron / generic）
- * 版本 v2.0.0
+ * 版本 v2.1.0
  *
  * 任务（Tasks=all 或逗号列表）：
- *   sign      红包签到：重放抓到的 i.meituan.com/evolve/signin/signpost/* 请求
  *   shenquan  天天神券（i.waimai.meituan.com/cfeplay/playcenter/batchgrabred/*）：
  *             drawPoints/v2 签到领豆、doAction 必中符、sendTaskRedBean 30 豆、
  *             corepage → drawlottery → acceptRed 限时抢红包
  *   mall      买菜币（mall.meituan.com/api/c/mallcoin/*）：
  *             userCheckInNew 签到、getShareReward 分享、queryTaskListInfoV2 → takeTask →
  *             taskEventComplete → takeTaskReward 任务、getWeekContinuousRewardNew 3/7 天礼包、couponList
- *   fulishe   福利社/惠省领券：media.meituan.com/fulishemini/couponActivity/sendCouponWork
  *   learn     重放「学习」到的其它活动请求（会员每日神券 drawCoupon / 神券膨胀 recall 等，MT_LEARNED）
  *
  * 开关：MT_OPTS（App 内「福利中心」面板可改，优先于模块参数）；子开关见 DEFAULT_OPTS。
  * 记录：MT_RECORDS（领取记录，面板展示）、MT_STATE（最近运行结果 + 10 次 history）。
- * 参数：Tasks（all/sign,shenquan,mall,fulishe,learn）、Status=1（体检）、Clear=1（清空）
+ * 参数：Tasks（all 或 shenquan,mall,learn 的逗号列表）、Status=1（体检）、Clear=1（清空）
  * ============================================================ */
 
 var MT_KEY = {
   COOKIE: "MT_" + "COOKIE",
-  SIGN: "MT_SIGN_REQ",
   WAIMAI: "MT_WAIMAI",
   MALL: "MT_MALL",
-  FULISHE: "MT_FULISHE",
   LEARNED: "MT_LEARNED",
   STATE: "MT_STATE",
   OPTS: "MT_OPTS",
@@ -156,12 +152,9 @@ function copyHeaders(src) {
 /* ---------------- 开关 MT_OPTS（App 内「福利中心」面板可改） ---------------- */
 
 var DEFAULT_OPTS = {
-  EnableSign: true,
   EnableShenquan: true,
   EnableMall: true,
-  EnableFulishe: true,
   EnableLearn: true,
-  SignReplay: true,
   SC_SignBean: true,
   SC_Prop: true,
   SC_BrowseBean: true,
@@ -171,7 +164,6 @@ var DEFAULT_OPTS = {
   MC_Task: true,
   MC_WeekGift: true,
   MC_Coupon: true,
-  FS_SendCoupon: true,
   LEARN_Replay: true
 };
 
@@ -204,63 +196,6 @@ function addRecords(texts) {
   }
   if (list.length > 120) list = list.slice(list.length - 120);
   writeJSON(MT_KEY.RECORDS, list);
-}
-
-/* ---------------- 1. 红包签到（evolve signpost 重放） ---------------- */
-
-async function taskSign(opts) {
-  if (!opts.SignReplay) return { name: "红包签到", ok: false, text: "已关闭（SignReplay）" };
-  var cap = readJSON(MT_KEY.SIGN);
-  if (!cap || !cap.url) {
-    return {
-      name: "红包签到",
-      ok: false,
-      text: "未抓到签到请求（打开 美团App → 我的 → 福利中心 → 领红包 → 签到 一次，或 首页 → 红包签到）"
-    };
-  }
-  var headers = copyHeaders(cap.headers);
-  stripHeaderCase(headers, "cookie");
-  stripHeaderCase(headers, "content-length");
-  var jar = readJSON(MT_KEY.COOKIE) || {};
-  if (jar.i) headers["Cookie"] = jar.i;
-  else if (cap.headers) {
-    for (var k in cap.headers) {
-      if (Object.prototype.hasOwnProperty.call(cap.headers, k) && String(k).toLowerCase() === "cookie") {
-        headers["Cookie"] = cap.headers[k];
-        break;
-      }
-    }
-  }
-  var res = await httpCall(cap.method || "POST", cap.url, headers, cap.body || "");
-  if (!res.ok) return { name: "红包签到", ok: false, text: "网络失败：" + (res.err || "unknown") };
-  var j = safeJSON(res.body);
-  if (!j) return { name: "红包签到", ok: false, text: "HTTP " + res.status + " 返回非 JSON：" + res.body.slice(0, 80) };
-  if (j.code === 0) {
-    var d = j.data;
-    if (Array.isArray(d)) d = d[0] || {};
-    if (!d || typeof d !== "object") d = {};
-    var parts = [];
-    if (d.circleSignTimes !== undefined) parts.push("连签 " + d.circleSignTimes + " 天");
-    var awards = d.signInAwardRecords;
-    if (Array.isArray(awards)) {
-      for (var i = 0; i < awards.length; i++) {
-        var r = awards[i] || {};
-        var info = safeJSON(r.info) || {};
-        if (info.type === "cash") {
-          parts.push("奖励金 " + (Number(info.amount || 0) / 100).toFixed(2) + " 元");
-        } else if (info.type === "coupon") {
-          parts.push("券 " + (info.name || "优惠券") + " " + (info.amount !== undefined ? info.amount + "元" : "") + (info.condition ? "(" + info.condition + ")" : ""));
-        } else if (info.name || info.amount !== undefined) {
-          parts.push(String(info.name || "") + (info.amount !== undefined ? " " + info.amount : ""));
-        }
-      }
-    }
-    addRecords(["红包签到：" + (parts.length ? parts.join("，") : "成功")]);
-    return { name: "红包签到", ok: true, text: "成功" + (parts.length ? "，" + parts.join("，") : "") };
-  }
-  if (j.code === 2002) return { name: "红包签到", ok: true, text: "今日已签（" + (j.msg || "重复签到") + "）" };
-  if (j.code === 100) return { name: "红包签到", ok: false, text: "登录失效（code 100）：重新打开美团 App 进一次福利中心/红包签到页自动更新" };
-  return { name: "红包签到", ok: false, text: "失败 code=" + j.code + " " + (j.msg || "") };
 }
 
 /* ---------------- 2. 天天神券（i.waimai.meituan.com playcenter） ---------------- */
@@ -571,46 +506,6 @@ async function taskMall(opts) {
   return { name: "买菜币", ok: okAny, text: notes.join("，") || "无结果" };
 }
 
-/* ---------------- 4. 福利社 / 惠省领券 ---------------- */
-
-async function taskFulishe(opts) {
-  if (!opts.FS_SendCoupon) return { name: "福利社领券", ok: false, text: "已关闭（FS_SendCoupon）" };
-  var f = readJSON(MT_KEY.FULISHE) || {};
-  var jar = readJSON(MT_KEY.COOKIE) || {};
-  var token = f.wm_logintoken || f.token || jar.wm_logintoken || "";
-  if (!token) {
-    return { name: "福利社领券", ok: false, text: "未抓到 token（打开 美团App/小程序 福利社·惠省 领一次券）" };
-  }
-  var url = "https://media.meituan.com/fulishemini/couponActivity/sendCouponWork";
-  var headers = {
-    "Content-Type": "application/json",
-    "User-Agent": f.ua || DEFAULT_UA,
-    "token": token
-  };
-  if (f.cookie) headers["Cookie"] = f.cookie;
-  var res = await httpCall("POST", url, headers, JSON.stringify({ token: token, aiScene: "", version: 2 }));
-  if (!res.ok) return { name: "福利社领券", ok: false, text: "网络失败：" + (res.err || "") };
-  var j = safeJSON(res.body);
-  if (!j) return { name: "福利社领券", ok: false, text: "HTTP " + res.status + " 返回非 JSON：" + res.body.slice(0, 80) };
-  if (j.code === 200) {
-    var list = j.data && j.data.couponList;
-    if (Array.isArray(list) && list.length) {
-      var names = [];
-      for (var i = 0; i < list.length && i < 6; i++) {
-        var c = list[i] || {};
-        var val = c.couponValue !== undefined ? Number(c.couponValue) / 100 : null;
-        names.push((c.couponName || "券") + (val !== null ? " 减" + val + "元" : ""));
-      }
-      addRecords(["福利社领券：" + names.join("、")]);
-      return { name: "福利社领券", ok: true, text: "领取 " + list.length + " 张：" + names.join("，") };
-    }
-    return { name: "福利社领券", ok: true, text: "接口成功，本次无可领券" };
-  }
-  if (j.code === 1014) return { name: "福利社领券", ok: true, text: "今日已领" };
-  if (j.code === 401 || j.code === 403) return { name: "福利社领券", ok: false, text: "登录失效：" + (j.msg || "") };
-  return { name: "福利社领券", ok: false, text: "code=" + j.code + " " + (j.msg || "") };
-}
-
 /* ---------------- 5. 学习到的其它活动请求（MT_LEARNED 重放） ---------------- */
 
 async function taskLearned(opts) {
@@ -643,20 +538,16 @@ async function taskLearned(opts) {
 function buildStatusLines() {
   var lines = [];
   var jar = readJSON(MT_KEY.COOKIE) || {};
-  var sign = readJSON(MT_KEY.SIGN);
   var w = readJSON(MT_KEY.WAIMAI);
   var m = readJSON(MT_KEY.MALL);
-  var f = readJSON(MT_KEY.FULISHE);
   var learned = readJSON(MT_KEY.LEARNED);
   var state = readJSON(MT_KEY.STATE);
   var records = loadRecords();
 
   lines.push("登录 token：" + maskToken(jar.token || jar.wm_logintoken || ""));
   lines.push("Cookie：" + (jar.i ? "i.meituan.com ✓" : "i.meituan.com ✗") + " / " + (jar.waimai ? "waimai ✓" : "waimai ✗") + " / " + (jar.mall ? "mall ✓" : "mall ✗") + " / " + (jar.media ? "media ✓" : "media ✗"));
-  lines.push("红包签到请求：" + (sign && sign.url ? "已抓取 · " + bjTimeText(sign.ts) : "未抓取"));
   lines.push("天天神券：" + (w && w.token ? "已抓取 · token " + maskToken(w.token) : "未抓取"));
   lines.push("买菜币：" + (m && m.query ? "已抓取 · " + bjTimeText(m.ts) : "未抓取"));
-  lines.push("福利社：" + (f && (f.wm_logintoken || f.token) ? "已抓取 · " + bjTimeText(f.ts) : "未抓取"));
   lines.push("学习活动请求：" + (Array.isArray(learned) ? learned.length : 0) + " 条");
   lines.push("领取记录：" + records.length + " 条");
   if (state && state.time) {
@@ -672,14 +563,14 @@ function buildStatusLines() {
 }
 
 function clearAll() {
-  var keys = [MT_KEY.COOKIE, MT_KEY.SIGN, MT_KEY.WAIMAI, MT_KEY.MALL, MT_KEY.FULISHE, MT_KEY.LEARNED, MT_KEY.STATE, MT_KEY.RECORDS];
+  var keys = [MT_KEY.COOKIE, MT_KEY.WAIMAI, MT_KEY.MALL, MT_KEY.LEARNED, MT_KEY.STATE, MT_KEY.RECORDS];
   for (var i = 0; i < keys.length; i++) {
     try { $persistentStore.write("", keys[i]); } catch (e) {}
   }
 }
 
-var GROUP_KEYS = { sign: "EnableSign", shenquan: "EnableShenquan", mall: "EnableMall", fulishe: "EnableFulishe", learn: "EnableLearn" };
-var GROUP_NAMES = { sign: "红包签到", shenquan: "天天神券", mall: "买菜币", fulishe: "福利社领券", learn: "学习请求" };
+var GROUP_KEYS = { shenquan: "EnableShenquan", mall: "EnableMall", learn: "EnableLearn" };
+var GROUP_NAMES = { shenquan: "天天神券", mall: "买菜币", learn: "学习请求" };
 
 (async function main() {
   var args = parseArgs(typeof $argument !== "undefined" ? $argument : "");
@@ -706,7 +597,7 @@ var GROUP_NAMES = { sign: "红包签到", shenquan: "天天神券", mall: "买�
   }
 
   var results = [];
-  var order = ["sign", "shenquan", "mall", "fulishe", "learn"];
+  var order = ["shenquan", "mall", "learn"];
   for (var i = 0; i < order.length; i++) {
     var name = order[i];
     if (!want(name)) continue;
@@ -716,10 +607,8 @@ var GROUP_NAMES = { sign: "红包签到", shenquan: "天天神券", mall: "买�
     }
     try {
       var r;
-      if (name === "sign") r = await taskSign(opts);
-      else if (name === "shenquan") r = await taskShenquan(opts);
+      if (name === "shenquan") r = await taskShenquan(opts);
       else if (name === "mall") r = await taskMall(opts);
-      else if (name === "fulishe") r = await taskFulishe(opts);
       else r = await taskLearned(opts);
       results.push(r);
     } catch (err) {

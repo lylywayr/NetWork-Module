@@ -1,6 +1,6 @@
 /* ============================================================
  * 美团 · 签到领券 —— 「福利中心」入口横幅 + 面板（Surge http-response + http-request）
- * 版本 v2.0.0
+ * 版本 v2.1.0
  *
  * 两个入口共用本文件：
  *  1) http-response（注入）：命中「我的」页 / H5 卡片（gundam 会员营销卡、cube 楼层、
@@ -25,7 +25,7 @@
   var INJECT_RE = /^https:\/\/(npay\.meituan\.com\/resource\/|i\.meituan\.com\/awp\/hfe\/block\/index\.html|mall\.meituan\.com\/ssr\/mall-fe-c-ssr\/checkin\/index\.html|market\.waimai\.meituan\.com\/)/;
   var API_RE = /\/__mtpanel\/([a-z]+)(\?|$)/;
 
-  var OPT_KEYS = ["EnableSign", "EnableShenquan", "EnableMall", "EnableFulishe", "EnableLearn", "SignReplay", "SC_SignBean", "SC_Prop", "SC_BrowseBean", "SC_Lottery", "MC_CheckIn", "MC_Share", "MC_Task", "MC_WeekGift", "MC_Coupon", "FS_SendCoupon", "LEARN_Replay"];
+var OPT_KEYS = ["EnableShenquan", "EnableMall", "EnableLearn", "SC_SignBean", "SC_Prop", "SC_BrowseBean", "SC_Lottery", "MC_CheckIn", "MC_Share", "MC_Task", "MC_WeekGift", "MC_Coupon", "LEARN_Replay"];
 
   function rd(k) {
     try {
@@ -59,11 +59,9 @@
 
   function buildGetData() {
     var jar = rd(K_COOKIE) || {};
-    var sign = rd(K_SIGN);
-    var w = rd(K_WAIMAI);
+      var w = rd(K_WAIMAI);
     var m = rd(K_MALL);
-    var f = rd(K_FULISHE);
-    var learned = rd(K_LEARNED);
+      var learned = rd(K_LEARNED);
     var state = rd(K_STATE) || {};
     var records = rd(K_RECORDS);
     if (!Array.isArray(records)) records = [];
@@ -76,14 +74,12 @@
     return {
       ok: true,
       opts: loadOpts(),
-      state: { time: state.time || "", results: Array.isArray(state.results) ? state.results : [] },
+      state: { time: state.time || "", results: (Array.isArray(state.results) ? state.results : []).filter(function (r) { return r && (r.name === "天天神券" || r.name === "买菜币" || r.name === "学习请求"); }) },
       records: records.slice(-60),
       caps: {
         token: maskToken(jar.token || jar.wm_logintoken || ""),
-        sign: !!(sign && sign.url),
         waimai: !!(w && w.token),
         mall: !!(m && m.query),
-        fulishe: !!(f && (f.wm_logintoken || f.token)),
         learned: Array.isArray(learned) ? learned.length : 0
       },
       learned: learnList,
@@ -166,13 +162,11 @@
     "var st=document.createElement('style');st.textContent=CSS;(document.head||document.documentElement).appendChild(st);",
     "function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');}",
     "function fmtT(ts){var d=new Date(ts||0);function p(n){return n<10?'0'+n:''+n;}return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}",
-    "var G=[['EnableSign','红包签到','🧧'],['EnableShenquan','天天神券','🎫'],['EnableMall','买菜币','🛒'],['EnableFulishe','福利社领券','🎟️'],['EnableLearn','学习重放','🧠']];",
+    "var G=[['EnableShenquan','天天神券','🎫'],['EnableMall','买菜币','🛒'],['EnableLearn','学习重放','🧠']];",
     "var A={",
-    "EnableSign:{t:'红包签到',desc:'美团 App「红包签到 / 我的 → 福利中心 → 领红包」的 evolve/signin/signpost 请求：抓一次包，每天定时用最新 Cookie 原样重放。',steps:['美团 App → 我的 → 福利中心 → 领红包 → 点一次「签到」（或 首页 → 红包签到）','抓取脚本保存 URL + 请求头 + 请求体（MT_SIGN_REQ）','每天定时重放，解析连签天数 / 奖励金 / 优惠券'],subs:[['SignReplay','重放签到请求','关闭后只检查不提交']]},",
-    "EnableShenquan:{t:'天天神券',desc:'外卖天天神券 playcenter（i.waimai.meituan.com/cfeplay/playcenter/batchgrabred/*）：签到领豆、必中符、浏览 30 豆、限时抢红包。',steps:['drawPoints/v2 签到领豆（每天 7 次，间隔 ≥30 分钟，服务端判定）','doAction action=SiginInGetProp 每日签到领必中符','sendTaskRedBean portraitId=498 浏览神券领 30 豆','corepage → drawlottery → acceptRed 限时抢红包（活动时段才有 batchId）'],subs:[['SC_SignBean','签到领豆','drawPoints/v2 每日签到领豆'],['SC_Prop','签到必中符','doAction SiginInGetProp'],['SC_BrowseBean','浏览 30 豆','sendTaskRedBean portraitId=498'],['SC_Lottery','限时抢红包','corepage → drawlottery → acceptRed']]},",
+    "EnableShenquan:{t:'天天神券',desc:'外卖天天神券 playcenter（i.waimai.meituan.com/cfeplay/playcenter/batchgrabred/*）：签到领豆、必中符、浏览 30 豆、限时抢红包。',steps:['美团 App → 我的 → 每日领券 → 点「外卖大额神券 / 一键领取」一次，抓到天天神券上下文（token / 经纬度 / parActivityId）','drawPoints/v2 签到领豆（每天 7 次，间隔 ≥30 分钟，服务端判定）','doAction action=SiginInGetProp 每日签到领必中符','sendTaskRedBean portraitId=498 浏览神券领 30 豆','corepage → drawlottery → acceptRed 限时抢红包（活动时段才有 batchId）'],subs:[['SC_SignBean','签到领豆','drawPoints/v2 每日签到领豆'],['SC_Prop','签到必中符','doAction SiginInGetProp'],['SC_BrowseBean','浏览 30 豆','sendTaskRedBean portraitId=498'],['SC_Lottery','限时抢红包','corepage → drawlottery → acceptRed']]},",
     "EnableMall:{t:'买菜币',desc:'小象超市（美团买菜）买菜币任务中心（mall.meituan.com/api/c/mallcoin/checkIn/*）',steps:['getUserInfo 查买菜币余额','userCheckInNew 每日签到','getShareReward 分享奖励','queryTaskListInfoV2 → takeTask → taskEventComplete → takeTaskReward 浏览任务','getCheckInMainView → getWeekContinuousRewardNew 3/7 天连签礼包','couponList 可兑券（只读）'],subs:[['MC_CheckIn','每日签到','userCheckInNew'],['MC_Share','分享奖励','getShareReward'],['MC_Task','浏览任务','领任务 → 逛商品 → 领奖'],['MC_WeekGift','3/7 天礼包','getWeekContinuousRewardNew'],['MC_Coupon','可兑券检查','couponList（只读）']]},",
-    "EnableFulishe:{t:'福利社领券',desc:'美团福利社 / 惠省领券（media.meituan.com/fulishemini/couponActivity/sendCouponWork）',steps:['打开 美团App/小程序 福利社·惠省 领一次券（抓 wm_logintoken）','POST sendCouponWork {token, aiScene:\"\", version:2}','code 200 领取成功 / 1014 今日已领 / 401 登录失效'],subs:[['FS_SendCoupon','发送领券请求','sendCouponWork']]},",
-    "EnableLearn:{t:'学习重放',desc:'在 App 里手动点过的其它活动领取请求（POST）会被抓取脚本学习保存（最多 16 条），每天自动重放。已学到：会员每日神券 drawCoupon、神券膨胀 recall 等。',steps:['在 App 活动页 / 会员页手动点一次领取','抓取脚本按路径关键字（sign/task/reward/coupon/claim/draw…）存入 MT_LEARNED','每天定时逐条重放，成功 / 失败计数'],subs:[['LEARN_Replay','重放学习请求','关闭后只抓不放']]}",
+    "EnableLearn:{t:'学习重放',desc:'在 App 里手动点过的活动领取请求（POST）会被抓取脚本学习保存（最多 16 条），每天自动重放。已学到并验证可重放：我的 → 每日领券 → 一键领取（会员每日神券 drawCoupon）、神券膨胀 recall 等。',steps:['美团 App → 我的 → 每日领券 → 点一次「一键领取」（或活动页点「领取 / 签到 / 抽奖」）','抓取脚本按路径关键字存入 MT_LEARNED','每天定时逐条重放，成功 / 失败计数'],subs:[['LEARN_Replay','重放学习请求','关闭后只抓不放']]},",
     "};",
     "var DETAIL=null,D=null,OPTS={};",
     "function mk(b){return b?'<span class=\"ok\">已抓</span>':'<span class=\"no\">未抓</span>';}",
@@ -210,9 +204,7 @@
     "  var c=D.caps||{};",
     "  h+='<div class=\"st\">抓取状态</div><div class=\"cd\">';",
     "  h+='<div class=\"rw\">登录 token：<span class=\"mut\">'+esc(c.token||'无')+'</span></div>';",
-    "  h+='<div class=\"rw\">红包签到请求：'+mk(c.sign)+'　天天神券：'+mk(c.waimai)+'</div>';",
-    "  h+='<div class=\"rw\">买菜币：'+mk(c.mall)+'　福利社：'+mk(c.fulishe)+'</div>';",
-    "  h+='<div class=\"rw\">学习请求：'+esc(c.learned)+' 条</div>';",
+    "  h+='<div class=\"rw\">天天神券：'+mk(c.waimai)+'　买菜币：'+mk(c.mall)+'　学习请求：'+esc(c.learned)+' 条</div>';",
     "  h+='</div>';",
     "  h+='<div class=\"st\">其它</div><div class=\"cd\">';",
     "  h+='<div class=\"rw\"><span class=\"no\" id=\"mtp-clear\">清空本机抓取数据（换号/重抓用）</span></div>';",
@@ -262,7 +254,7 @@
 
   function summarize() {
     var state = rd(K_STATE) || {};
-    var rs = Array.isArray(state.results) ? state.results : [];
+    var rs = (Array.isArray(state.results) ? state.results : []).filter(function (r) { return r && (r.name === "天天神券" || r.name === "买菜币" || r.name === "学习请求"); });
     if (rs.length) {
       var a = [];
       for (var i = 0; i < rs.length; i++) a.push(String(rs[i].name || "") + (rs[i].ok ? "✓" : "✗"));

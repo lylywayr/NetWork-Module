@@ -1,18 +1,15 @@
 /* ============================================================
  * 美团 · 签到领券 —— 抓取脚本（Surge http-request）
- * 版本 v1.1.0
+ * 版本 v1.2.0
  *
  * 作用：美团 App / 内置 H5 的请求经过 Surge 时，把登录态和活动上下文
  *       原样存进本机 $persistentStore，供 meituan_sign.js 定时复用：
  *
  *  MT_COOKIE    每个域名的 Cookie（i.meituan.com / i.waimai.meituan.com /
  *               media.meituan.com / mall.meituan.com ...）与全局 token
- *  MT_SIGN_REQ  红包签到请求（i.meituan.com/evolve/signin/signpost/*）：
- *               URL + 请求头 + 请求体，定时任务原样重放
  *  MT_WAIMAI    天天神券上下文（token / wm_latitude / wm_longitude /
  *               parActivityId，来自 i.waimai.meituan.com/cfeplay/playcenter/*）
  *  MT_MALL      买菜币会话（mall.meituan.com/api/c/mallcoin/* 的 query + t 头）
- *  MT_FULISHE   福利社 / 惠省小程序上下文（media.meituan.com/fulishemini/*）
  *  MT_LEARNED   学习到的其它活动请求（POST，最多 16 条，定时任务可重放）
  *
  * 只读请求、不改写流量：结束时 $done({}) 原样放行。
@@ -21,19 +18,15 @@
 
 var MT_KEY = {
   COOKIE: "MT_COOKIE",
-  SIGN: "MT_SIGN_REQ",
   WAIMAI: "MT_WAIMAI",
   MALL: "MT_MALL",
-  FULISHE: "MT_FULISHE",
   LEARNED: "MT_LEARNED"
 };
 
 var NOTIFY_TITLE = "美团 · 签到领券";
 
-var SIGNPOST_RE = /^https:\/\/i\.meituan\.com\/evolve\/signin\/signpost\//;
 var WAIMAI_RE = /^https:\/\/i\.waimai\.meituan\.com\/cfeplay\/playcenter\//;
 var MALL_RE = /^https:\/\/mall\.meituan\.com\/api\/c\/mallcoin\//;
-var FULISHE_RE = /^https:\/\/media\.meituan\.com\/fulishemini\//;
 var LEARN_RE = /(sign|checkin|check_in|task|reward|lottery|draw|coupon|receive|grant|claim|prize|benefit|welfare|inflate|award|point|coin)/i;
 var LEARN_SKIP_RE = /(comment|feedback|report|upload|evaluate|track|log\b)/i;
 var MT_HOST_RE = /(^|\.)meituan\.com$/;
@@ -234,26 +227,6 @@ function filterReplayHeaders(headers) {
       }
     }
 
-    /* ---------- 2. 红包签到请求（原样保存，定时重放） ---------- */
-    if (SIGNPOST_RE.test(url) && method === "POST") {
-      var prevSign = readJSON(MT_KEY.SIGN);
-      var signRec = {
-        url: url,
-        method: "POST",
-        headers: filterReplayHeaders(headers),
-        body: body,
-        ts: now
-      };
-      if (!prevSign || prevSign.url !== signRec.url || prevSign.body !== signRec.body) {
-        writeJSON(MT_KEY.SIGN, signRec);
-        notes.push("红包签到请求");
-      } else {
-        prevSign.ts = now;
-        prevSign.headers = signRec.headers;
-        writeJSON(MT_KEY.SIGN, prevSign);
-      }
-    }
-
     /* ---------- 3. 天天神券上下文（i.waimai.meituan.com/cfeplay/playcenter/*） ---------- */
     if (WAIMAI_RE.test(url)) {
       var q = parseForm(queryOf(url));
@@ -309,51 +282,10 @@ function filterReplayHeaders(headers) {
       }
     }
 
-    /* ---------- 5. 福利社 / 惠省上下文（media.meituan.com/fulishemini/*） ---------- */
-    if (FULISHE_RE.test(url)) {
-      var prevF = readJSON(MT_KEY.FULISHE) || {};
-      var nf = {};
-      for (var fk in prevF) if (Object.prototype.hasOwnProperty.call(prevF, fk)) nf[fk] = prevF[fk];
-      var payload = {};
-      if (body) {
-        try {
-          payload = JSON.parse(body);
-        } catch (e3) {
-          payload = parseForm(body);
-        }
-      }
-      var fieldMap = ["wm_logintoken", "open_id", "unionid", "userid", "wm_uuid", "expoId", "lch", "wm_appversion", "wm_dversion", "wm_dtype", "wm_dplatform", "wm_ctype", "finger_applets", "distributorChannel"];
-      for (var i2 = 0; i2 < fieldMap.length; i2++) {
-        var f1 = fieldMap[i2];
-        if (payload && payload[f1] !== undefined && payload[f1] !== null && String(payload[f1]) !== "") {
-          nf[f1] = String(payload[f1]);
-        }
-      }
-      if (getHeader(headers, "token")) nf.token = getHeader(headers, "token");
-      if (getHeader(headers, "openIdCipher")) nf.openIdCipher = getHeader(headers, "openIdCipher");
-      if (getHeader(headers, "csecuserid")) nf.csecuserid = getHeader(headers, "csecuserid");
-      if (getHeader(headers, "expoId")) nf.expoId = getHeader(headers, "expoId");
-      if (getHeader(headers, "openId")) nf.openId = getHeader(headers, "openId");
-      if (cookieStr) nf.cookie = cookieStr;
-      if (ua) nf.ua = ua;
-      var fChanged = false;
-      for (var k2 in nf) {
-        if (Object.prototype.hasOwnProperty.call(nf, k2) && nf[k2] !== prevF[k2] && k2 !== "ts") {
-          fChanged = true;
-          break;
-        }
-      }
-      if (fChanged) {
-        nf.ts = now;
-        writeJSON(MT_KEY.FULISHE, nf);
-        notes.push("福利社上下文");
-      }
-    }
-
     /* ---------- 6. 学习其它活动请求（POST，需 Learn 开启） ---------- */
     if (args.learn !== "0" && args.learn !== "false" && method === "POST" && body &&
         MT_HOST_RE.test(host) &&
-        !SIGNPOST_RE.test(url) && !WAIMAI_RE.test(url) && !MALL_RE.test(url) && !FULISHE_RE.test(url) &&
+        !WAIMAI_RE.test(url) && !MALL_RE.test(url) &&
         LEARN_RE.test(pathOf(url)) && !LEARN_SKIP_RE.test(pathOf(url))) {
       var list = readJSON(MT_KEY.LEARNED);
       if (!Array.isArray(list)) list = [];
