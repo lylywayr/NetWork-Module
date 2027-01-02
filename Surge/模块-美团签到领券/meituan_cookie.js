@@ -1,6 +1,6 @@
 /* ============================================================
  * 美团 · 签到领券 —— 抓取脚本（Surge http-request）
- * 版本 v1.0.0
+ * 版本 v1.1.0
  *
  * 作用：美团 App / 内置 H5 的请求经过 Surge 时，把登录态和活动上下文
  *       原样存进本机 $persistentStore，供 meituan_sign.js 定时复用：
@@ -35,6 +35,7 @@ var WAIMAI_RE = /^https:\/\/i\.waimai\.meituan\.com\/cfeplay\/playcenter\//;
 var MALL_RE = /^https:\/\/mall\.meituan\.com\/api\/c\/mallcoin\//;
 var FULISHE_RE = /^https:\/\/media\.meituan\.com\/fulishemini\//;
 var LEARN_RE = /(sign|checkin|check_in|task|reward|lottery|draw|coupon|receive|grant|claim|prize|benefit|welfare|inflate|award|point|coin)/i;
+var LEARN_SKIP_RE = /(comment|feedback|report|upload|evaluate|track|log\b)/i;
 var MT_HOST_RE = /(^|\.)meituan\.com$/;
 
 function readJSON(key) {
@@ -353,7 +354,7 @@ function filterReplayHeaders(headers) {
     if (args.learn !== "0" && args.learn !== "false" && method === "POST" && body &&
         MT_HOST_RE.test(host) &&
         !SIGNPOST_RE.test(url) && !WAIMAI_RE.test(url) && !MALL_RE.test(url) && !FULISHE_RE.test(url) &&
-        LEARN_RE.test(pathOf(url))) {
+        LEARN_RE.test(pathOf(url)) && !LEARN_SKIP_RE.test(pathOf(url))) {
       var list = readJSON(MT_KEY.LEARNED);
       if (!Array.isArray(list)) list = [];
       var lkey = host + pathOf(url);

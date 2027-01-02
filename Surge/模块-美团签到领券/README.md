@@ -1,5 +1,23 @@
 # 美团签到领券
 
+
+## v2.0.0（2027-01-02）：App 内「福利中心」完整面板
+
+- **面板（`meituan_panel.js` v2.0.0，http-response 注入 + http-request 接口）**：在「我的」页 H5 卡片（会员营销 gundam 卡 / cube 楼层 / npay 支付设置页 / 买菜币页）顶部插红色横幅「🧧 美团福利 · 福利中心　红包签到✓ · 天天神券✓ …」→ 点开底部面板：
+  - **今日情况**：上次运行时间 + 每项 ✓/✗ 与详情文字（来自 `MT_STATE`）
+  - **活动开关**：5 组（红包签到 / 天天神券 / 买菜币 / 福利社领券 / 学习重放）→ 点进二级详情页：活动说明、接口 / 步骤、总开关 + 子开关、今日结果
+  - **领取记录**：最近 30 条（`MT_RECORDS`，签到成功 / 必中符 / 买菜币奖励 / 福利社领券等）
+  - **抓取状态**：token 脱敏、红包签到 / 天天神券 / 买菜币 / 福利社是否抓到、学习条数
+  - **其它**：清空本机抓取数据（两击确认）、问题反馈（GitHub Issues）
+- **17 个开关 `MT_OPTS`**（面板勾选即存，定时任务优先读它；默认全开）：
+  `EnableSign` `EnableShenquan` `EnableMall` `EnableFulishe` `EnableLearn`（总开关）
+  `SignReplay`；`SC_SignBean` `SC_Prop` `SC_BrowseBean` `SC_Lottery`；`MC_CheckIn` `MC_Share` `MC_Task` `MC_WeekGift` `MC_Coupon`；`FS_SendCoupon`；`LEARN_Replay`
+- **面板接口**（sgmodule 新增 `美团-面板接口` = http-request，pattern `^https://(npay|i|mall|market.waimai)\.meituan\.com/__mtpanel/`，本地 JSON 响应，不发外网）：
+  `/__mtpanel/get` 读开关 / 状态 / 记录 / 抓取摘要；`/__mtpanel/save` 保存 `MT_OPTS`；`/__mtpanel/clear` 清空本机抓取与记录
+- **`meituan_sign.js` v2.0.0**：读 `MT_OPTS` 子开关逐项执行；成功领取写入 `MT_RECORDS`；`ok` 语义修正（「今日已签 / 已领」算 ok）；`Status=1` 体检增加开关摘要；`Clear=1` 一并清记录。
+- **`meituan_cookie.js` v1.1.0**：学习抓取过滤噪声（`comments / feedback / report / upload / evaluate / track / log` 不学）。
+- 测试：`test_meituan_panel.js` **32/32**（注入 / 详情数据 / get / save / clear / snippet 语法），`test_meituan.js` **48/48**；浏览器实测面板渲染、二级详情、勾选保存、返回列表。
+
 ## 说明
 美团 App（imeituan 13.1.202，build 377539，arm64）签到 / 活动 / 领券自动化模块（Surge）。
 
@@ -31,7 +49,7 @@
 - `美团签到领券.sgmodule` — 模块入口
 - `meituan_cookie.js` — 抓取脚本（http-request）
 - `meituan_sign.js` — 定时任务 + 状态（cron / generic）
-- `meituan_panel.js` — 「我的」页 H5 卡片 / cube 楼层 / 买菜币页 入口横幅 + 面板（http-response）
+- `meituan_panel.js` — 入口横幅 + 完整「福利中心」面板 + `/__mtpanel/*` 接口（http-response 注入 + http-request 本地响应）
 
 ## 安装
 - Surge：导入 [美团签到领券.sgmodule](https://raw.githubusercontent.com/lylywayr/NetWork-Module/main/Surge/%E6%A8%A1%E5%9D%97-%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8/%E7%BE%8E%E5%9B%A2%E7%AD%BE%E5%88%B0%E9%A2%86%E5%88%B8.sgmodule)

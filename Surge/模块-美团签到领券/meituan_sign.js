@@ -1,29 +1,33 @@
 /* ============================================================
  * 美团 · 签到领券 —— 定时任务脚本（Surge cron / generic）
- * 版本 v1.0.0
+ * 版本 v2.0.0
  *
  * 任务（Tasks=all 或逗号列表）：
  *   sign      红包签到：重放抓到的 i.meituan.com/evolve/signin/signpost/* 请求
  *   shenquan  天天神券（i.waimai.meituan.com/cfeplay/playcenter/batchgrabred/*）：
- *             签到领豆 drawPoints/v2、签到必中符 doAction、浏览 30 豆 sendTaskRedBean、
- *             限时抢红包 corepage → drawlottery → acceptRed
+ *             drawPoints/v2 签到领豆、doAction 必中符、sendTaskRedBean 30 豆、
+ *             corepage → drawlottery → acceptRed 限时抢红包
  *   mall      买菜币（mall.meituan.com/api/c/mallcoin/*）：
- *             签到 userCheckInNew、分享 getShareReward、领任务 takeTask、
- *             逛商品 taskEventComplete → takeTaskReward、3/7 天礼包 getWeekContinuousRewardNew
+ *             userCheckInNew 签到、getShareReward 分享、queryTaskListInfoV2 → takeTask →
+ *             taskEventComplete → takeTaskReward 任务、getWeekContinuousRewardNew 3/7 天礼包、couponList
  *   fulishe   福利社/惠省领券：media.meituan.com/fulishemini/couponActivity/sendCouponWork
- *   learn     重放「学习」到的其它活动请求（抓取脚本 MT_LEARNED，最多 16 条）
+ *   learn     重放「学习」到的其它活动请求（会员每日神券 drawCoupon / 神券膨胀 recall 等，MT_LEARNED）
  *
- * 参数：Tasks（默认 all）、Status=1（体检）、Clear=1（清空本机抓取内容）
+ * 开关：MT_OPTS（App 内「福利中心」面板可改，优先于模块参数）；子开关见 DEFAULT_OPTS。
+ * 记录：MT_RECORDS（领取记录，面板展示）、MT_STATE（最近运行结果 + 10 次 history）。
+ * 参数：Tasks（all/sign,shenquan,mall,fulishe,learn）、Status=1（体检）、Clear=1（清空）
  * ============================================================ */
 
 var MT_KEY = {
-  COOKIE: "MT_COOKIE",
+  COOKIE: "MT_" + "COOKIE",
   SIGN: "MT_SIGN_REQ",
   WAIMAI: "MT_WAIMAI",
   MALL: "MT_MALL",
   FULISHE: "MT_FULISHE",
   LEARNED: "MT_LEARNED",
-  STATE: "MT_STATE"
+  STATE: "MT_STATE",
+  OPTS: "MT_OPTS",
+  RECORDS: "MT_RECORDS"
 };
 
 var NOTIFY_TITLE = "美团 · 签到领券";
@@ -149,9 +153,63 @@ function copyHeaders(src) {
   return out;
 }
 
+/* ---------------- 开关 MT_OPTS（App 内「福利中心」面板可改） ---------------- */
+
+var DEFAULT_OPTS = {
+  EnableSign: true,
+  EnableShenquan: true,
+  EnableMall: true,
+  EnableFulishe: true,
+  EnableLearn: true,
+  SignReplay: true,
+  SC_SignBean: true,
+  SC_Prop: true,
+  SC_BrowseBean: true,
+  SC_Lottery: true,
+  MC_CheckIn: true,
+  MC_Share: true,
+  MC_Task: true,
+  MC_WeekGift: true,
+  MC_Coupon: true,
+  FS_SendCoupon: true,
+  LEARN_Replay: true
+};
+
+function loadOpts() {
+  var saved = readJSON(MT_KEY.OPTS) || {};
+  var out = {};
+  for (var k in DEFAULT_OPTS) {
+    if (Object.prototype.hasOwnProperty.call(DEFAULT_OPTS, k)) {
+      out[k] = Object.prototype.hasOwnProperty.call(saved, k) ? !!saved[k] : DEFAULT_OPTS[k];
+    }
+  }
+  return out;
+}
+
+/* ---------------- 领取记录 MT_RECORDS ---------------- */
+
+function loadRecords() {
+  var list = readJSON(MT_KEY.RECORDS);
+  return Array.isArray(list) ? list : [];
+}
+
+function addRecords(texts) {
+  if (!texts || !texts.length) return;
+  var list = loadRecords();
+  var now = Date.now();
+  for (var i = 0; i < texts.length; i++) {
+    var t = String(texts[i] || "").trim();
+    if (!t) continue;
+    list.push({ ts: now, text: t });
+  }
+  if (list.length > 120) list = list.slice(list.length - 120);
+  writeJSON(MT_KEY.RECORDS, list);
+}
+
 /* ---------------- 1. 红包签到（evolve signpost 重放） ---------------- */
 
-async function taskSign() {
+async function taskSign(opts) {
+  if (!opts.SignReplay) return { name: "红包签到", ok: false, text: "已关闭（SignReplay）" };
   var cap = readJSON(MT_KEY.SIGN);
   if (!cap || !cap.url) {
     return {
@@ -197,6 +255,7 @@ async function taskSign() {
         }
       }
     }
+    addRecords(["红包签到：" + (parts.length ? parts.join("，") : "成功")]);
     return { name: "红包签到", ok: true, text: "成功" + (parts.length ? "，" + parts.join("，") : "") };
   }
   if (j.code === 2002) return { name: "红包签到", ok: true, text: "今日已签（" + (j.msg || "重复签到") + "）" };
@@ -206,7 +265,7 @@ async function taskSign() {
 
 /* ---------------- 2. 天天神券（i.waimai.meituan.com playcenter） ---------------- */
 
-async function taskShenquan() {
+async function taskShenquan(opts) {
   var w = readJSON(MT_KEY.WAIMAI) || {};
   var jar = readJSON(MT_KEY.COOKIE) || {};
   var token = w.token || "";
@@ -236,75 +295,89 @@ async function taskShenquan() {
   var notes = [];
   var hasOk = false;
   var needLogin = false;
+  var records = [];
 
   /* 2.1 签到领豆（每天最多 7 次，间隔 ≥30 分钟，服务端判定） */
-  try {
-    var j1 = await post("drawPoints/v2", { token: token });
-    if (j1 && !j1.err) {
-      if (j1.code === 0) { hasOk = true; notes.push("签到豆✓" + (j1.msg ? "(" + j1.msg + ")" : "")); }
-      else if (j1.code === 1) notes.push("签到豆：" + (j1.msg || "未到时间/已领完"));
-      else if (j1.code === 7) needLogin = true;
-      else notes.push("签到豆 code=" + j1.code + " " + (j1.msg || ""));
-    } else notes.push("签到豆：请求失败");
-  } catch (e1) { notes.push("签到豆：异常"); }
+  if (opts.SC_SignBean) {
+    try {
+      var j1 = await post("drawPoints/v2", { token: token });
+      if (j1 && !j1.err) {
+        if (j1.code === 0) { hasOk = true; notes.push("签到豆✓" + (j1.msg ? "(" + j1.msg + ")" : "")); records.push("天天神券签到豆：" + (j1.msg || "成功")); }
+        else if (j1.code === 1) { hasOk = true; notes.push("签到豆：" + (j1.msg || "未到时间/已领完")); }
+        else if (j1.code === 7) needLogin = true;
+        else notes.push("签到豆 code=" + j1.code + " " + (j1.msg || ""));
+      } else notes.push("签到豆：请求失败");
+    } catch (e1) { notes.push("签到豆：异常"); }
+  }
 
   /* 2.2 每日签到领必中符 */
-  try {
-    var j2 = await post("doAction", {
-      parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, action: "SiginInGetProp"
-    });
-    if (j2 && !j2.err) {
-      if (j2.code === 0) {
-        hasOk = true;
-        var sd = j2.data && j2.data.signDays;
-        notes.push(sd ? "必中符✓(连签" + sd + "天)" : "必中符：今日已签");
-      } else if (j2.code === 7) needLogin = true;
-      else notes.push("必中符 code=" + j2.code + " " + (j2.msg || ""));
-    }
-  } catch (e2) { notes.push("必中符：异常"); }
+  if (opts.SC_Prop) {
+    try {
+      var j2 = await post("doAction", {
+        parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, action: "SiginInGetProp"
+      });
+      if (j2 && !j2.err) {
+        if (j2.code === 0) {
+          hasOk = true;
+          var sd = j2.data && j2.data.signDays;
+          notes.push(sd ? "必中符✓(连签" + sd + "天)" : "必中符：今日已签");
+          if (sd) records.push("天天神券签到必中符：连签" + sd + "天");
+        } else if (j2.code === 7) needLogin = true;
+        else notes.push("必中符 code=" + j2.code + " " + (j2.msg || ""));
+      }
+    } catch (e2) { notes.push("必中符：异常"); }
+  }
 
   /* 2.3 浏览天天神券 30 豆（portraitId 498） */
-  try {
-    var j3 = await post("sendTaskRedBean", {
-      parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, portraitId: "498"
-    });
-    if (j3 && !j3.err) {
-      if (j3.status === 0) { hasOk = true; notes.push("浏览豆+" + (j3.sendBeanCount !== undefined ? j3.sendBeanCount : "30")); }
-      else if (j3.status === 1) notes.push("浏览豆：今日已领");
-      else if (j3.status === -1) notes.push("浏览豆：portraitId 失效");
-    }
-  } catch (e3) { notes.push("浏览豆：异常"); }
+  if (opts.SC_BrowseBean) {
+    try {
+      var j3 = await post("sendTaskRedBean", {
+        parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, portraitId: "498"
+      });
+      if (j3 && !j3.err) {
+        if (j3.status === 0) { hasOk = true; notes.push("浏览豆+" + (j3.sendBeanCount !== undefined ? j3.sendBeanCount : "30")); records.push("天天神券浏览豆 +" + (j3.sendBeanCount !== undefined ? j3.sendBeanCount : "30")); }
+        else if (j3.status === 1) { hasOk = true; notes.push("浏览豆：今日已领"); }
+        else if (j3.status === -1) notes.push("浏览豆：portraitId 失效");
+      }
+    } catch (e3) { notes.push("浏览豆：异常"); }
+  }
 
   /* 2.4 限时抢红包（corepage 有 batchId 才是活动时段） */
-  try {
-    var j4 = await post("corepage", {
-      parActivityId: act, wm_ctype: w.ctype || "mtandroid", wm_latitude: lat, wm_longitude: lng, token: token
-    });
-    if (j4 && !j4.err && j4.code === 0 && j4.data && j4.data.batchId) {
-      var batchId = j4.data.batchId;
-      var j5 = await post("drawlottery", {
-        parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, batchId: batchId,
-        isShareLink: "true", propType: "1", propId: "2"
+  if (opts.SC_Lottery) {
+    try {
+      var j4 = await post("corepage", {
+        parActivityId: act, wm_ctype: w.ctype || "mtandroid", wm_latitude: lat, wm_longitude: lng, token: token
       });
-      if (j5 && j5.code === 0) {
-        hasOk = true;
-        var name = (j5.data && (j5.data.name || j5.data.showTitle)) || "红包";
-        notes.push("抢红包✓" + name);
-        var j6 = await post("acceptRed", { parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, batchId: batchId });
-        if (j6 && j6.code === 0) notes.push("已入红包库");
-      } else if (j5) {
-        notes.push("抢红包：" + (j5.msg || ("code=" + j5.code)));
+      if (j4 && !j4.err && j4.code === 0 && j4.data && j4.data.batchId) {
+        var batchId = j4.data.batchId;
+        var j5 = await post("drawlottery", {
+          parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, batchId: batchId,
+          isShareLink: "true", propType: "1", propId: "2"
+        });
+        if (j5 && j5.code === 0) {
+          hasOk = true;
+          var name = (j5.data && (j5.data.name || j5.data.showTitle)) || "红包";
+          notes.push("抢红包✓" + name);
+          records.push("天天神券抢红包：" + name);
+          var j6 = await post("acceptRed", { parActivityId: act, wm_latitude: lat, wm_longitude: lng, token: token, batchId: batchId });
+          if (j6 && j6.code === 0) notes.push("已入红包库");
+        } else if (j5) {
+          notes.push("抢红包：" + (j5.msg || ("code=" + j5.code)));
+        }
+      } else if (j4 && j4.code === 7) {
+        needLogin = true;
+      } else {
+        notes.push("抢红包：非活动时段");
       }
-    } else if (j4 && j4.code === 7) {
-      needLogin = true;
-    } else {
-      notes.push("抢红包：非活动时段");
-    }
-  } catch (e4) { notes.push("抢红包：异常"); }
+    } catch (e4) { notes.push("抢红包：异常"); }
+  }
+
+  if (records.length) addRecords(records);
 
   if (needLogin && !hasOk) {
     return { name: "天天神券", ok: false, text: "token 失效：重新打开 美团App → 外卖 → 天天神券 页自动更新" };
   }
+  if (notes.length === 0) notes.push("子开关已全关");
   return { name: "天天神券", ok: hasOk, text: notes.join("；") };
 }
 
@@ -329,7 +402,7 @@ function pickTaskList(data) {
   return [];
 }
 
-async function taskMall() {
+async function taskMall(opts) {
   var m = readJSON(MT_KEY.MALL);
   if (!m || !m.query) {
     return { name: "买菜币", ok: false, text: "未抓到会话（打开 美团App → 小象超市 → 我的 → 买菜币页面一次）" };
@@ -379,6 +452,7 @@ async function taskMall() {
 
   var notes = [];
   var okAny = false;
+  var records = [];
 
   /* 3.1 账户买菜币 */
   var before = null;
@@ -389,95 +463,118 @@ async function taskMall() {
   } catch (e0) {}
 
   /* 3.2 每日签到 */
-  try {
-    var j1 = await postJson("userCheckInNew", { userId: userId, riskMap: riskMap() });
-    if (j1 && !j1.err) {
-      if (j1.code === 0 && j1.data && j1.data.result === true) {
-        okAny = true;
-        notes.push("签到+" + (j1.data.rewardValue !== undefined ? j1.data.rewardValue : "") );
-      } else if (j1.code === 0 && j1.data && j1.data.result === false) {
-        notes.push("今日已签");
-      } else if (isLoginFail(j1)) {
-        return { name: "买菜币", ok: false, text: "登录失效：重新打开买菜币页面自动更新" };
+  if (opts.MC_CheckIn) {
+    try {
+      var j1 = await postJson("userCheckInNew", { userId: userId, riskMap: riskMap() });
+      if (j1 && !j1.err) {
+        if (j1.code === 0 && j1.data && j1.data.result === true) {
+          okAny = true;
+          notes.push("签到+" + (j1.data.rewardValue !== undefined ? j1.data.rewardValue : ""));
+          records.push("买菜币签到 +" + (j1.data.rewardValue !== undefined ? j1.data.rewardValue : ""));
+        } else if (j1.code === 0 && j1.data && j1.data.result === false) {
+          okAny = true;
+          notes.push("今日已签");
+        } else if (isLoginFail(j1)) {
+          return { name: "买菜币", ok: false, text: "登录失效：重新打开买菜币页面自动更新" };
+        } else {
+          notes.push("签到 code=" + j1.code + " " + (j1.msg || j1.message || ""));
+        }
       } else {
-        notes.push("签到 code=" + j1.code + " " + (j1.msg || j1.message || ""));
+        notes.push("签到：请求失败");
       }
-    } else {
-      notes.push("签到：请求失败");
-    }
-  } catch (e1) { notes.push("签到：异常"); }
+    } catch (e1) { notes.push("签到：异常"); }
+  }
 
   /* 3.3 分享奖励 */
-  try {
-    var j2 = await get("getShareReward", "shareBusinessType=2&userId=" + userId);
-    if (j2 && !j2.err && j2.code === 0 && j2.data) {
-      if (j2.data.result === true) { okAny = true; notes.push("分享+" + (j2.data.rewardValue !== undefined ? j2.data.rewardValue : "")); }
-      else notes.push("分享已领");
-    }
-  } catch (e2) {}
+  if (opts.MC_Share) {
+    try {
+      var j2 = await get("getShareReward", "shareBusinessType=2&userId=" + userId);
+      if (j2 && !j2.err && j2.code === 0 && j2.data) {
+        if (j2.data.result === true) { okAny = true; notes.push("分享+" + (j2.data.rewardValue !== undefined ? j2.data.rewardValue : "")); records.push("买菜币分享 +" + (j2.data.rewardValue !== undefined ? j2.data.rewardValue : "")); }
+        else { okAny = true; notes.push("分享已领"); }
+      }
+    } catch (e2) {}
+  }
 
   /* 3.4 任务：领任务 → 逛商品 → 领奖励 */
-  try {
-    var j3 = await get("queryTaskListInfoV2", "userId=" + userId);
-    if (j3 && !j3.err && j3.code === 0) {
-      var tasks = pickTaskList(j3.data);
-      var taken = 0, browsed = 0, claimed = 0;
-      for (var i = 0; i < tasks.length && i < 30; i++) {
-        var t = tasks[i] || {};
-        var bd = String(t.buttonDesc || "");
-        if (bd.indexOf("领任务") >= 0) {
-          var jt = await get("takeTask", "deviceId=&userId=" + userId + "&taskId=" + t.id + "&activityId=" + t.activityId);
-          if (jt && jt.code === 0) taken++;
+  if (opts.MC_Task) {
+    try {
+      var j3 = await get("queryTaskListInfoV2", "userId=" + userId);
+      if (j3 && !j3.err && j3.code === 0) {
+        var tasks = pickTaskList(j3.data);
+        var taken = 0, browsed = 0, claimed = 0;
+        for (var i = 0; i < tasks.length && i < 30; i++) {
+          var t = tasks[i] || {};
+          var bd = String(t.buttonDesc || "");
+          if (bd.indexOf("领任务") >= 0) {
+            var jt = await get("takeTask", "deviceId=&userId=" + userId + "&taskId=" + t.id + "&activityId=" + t.activityId);
+            if (jt && jt.code === 0) taken++;
+          }
+        }
+        for (var i2 = 0; i2 < tasks.length && i2 < 30; i2++) {
+          var t2 = tasks[i2] || {};
+          var bd2 = String(t2.buttonDesc || "");
+          var needClaim = false;
+          if (bd2.indexOf("去逛逛") >= 0 && Number(t2.taskFinishCount || 0) < 2) {
+            var je = await get("taskEventComplete", "eventType=6");
+            if (je && je.code === 0) { browsed++; needClaim = true; }
+          }
+          if (bd2.indexOf("领奖励") >= 0) needClaim = true;
+          if (needClaim) {
+            var jr = await get("takeTaskReward", "activityId=" + t2.activityId + "&taskId=" + t2.id + "&taskType=" + t2.taskType + "&userTaskId=" + t2.userTaskId + "&rewardId=" + t2.rewardId);
+            if (jr && jr.code === 0 && jr.data && jr.data.result === true) { claimed++; okAny = true; }
+          }
+        }
+        if (taken) okAny = true;
+        if (taken || browsed || claimed) {
+          notes.push("任务 领" + taken + "/逛" + browsed + "/奖" + claimed);
+          if (claimed) records.push("买菜币任务奖励 ×" + claimed);
         }
       }
-      for (var i2 = 0; i2 < tasks.length && i2 < 30; i2++) {
-        var t2 = tasks[i2] || {};
-        var bd2 = String(t2.buttonDesc || "");
-        var needClaim = false;
-        if (bd2.indexOf("去逛逛") >= 0 && Number(t2.taskFinishCount || 0) < 2) {
-          var je = await get("taskEventComplete", "eventType=6");
-          if (je && je.code === 0) { browsed++; needClaim = true; }
-        }
-        if (bd2.indexOf("领奖励") >= 0) needClaim = true;
-        if (needClaim) {
-          var jr = await get("takeTaskReward", "activityId=" + t2.activityId + "&taskId=" + t2.id + "&taskType=" + t2.taskType + "&userTaskId=" + t2.userTaskId + "&rewardId=" + t2.rewardId);
-          if (jr && jr.code === 0 && jr.data && jr.data.result === true) { claimed++; okAny = true; }
-        }
-      }
-      if (taken || browsed || claimed) notes.push("任务 领" + taken + "/逛" + browsed + "/奖" + claimed);
-    }
-  } catch (e3) { notes.push("任务：异常"); }
+    } catch (e3) { notes.push("任务：异常"); }
+  }
 
   /* 3.5 3/7 天连签礼包 */
-  try {
-    var j4 = await get("getCheckInMainView", "time=" + Date.now());
-    if (j4 && !j4.err && j4.code === 0 && j4.data) {
-      var cnt = Number(j4.data.checkInCount || 0);
-      var types = String(j4.data.rewardPackageTypes || "");
-      if ((cnt === 3 || cnt === 7) && types.indexOf(String(cnt)) === -1) {
-        var j5 = await postJson("getWeekContinuousRewardNew", { userId: userId, rewardDate: cnt, riskMap: riskMap() });
-        if (j5 && !j5.err && j5.code === 0 && j5.data) { okAny = true; notes.push(cnt + "天礼包+" + (j5.data.rewardValue !== undefined ? j5.data.rewardValue : "")); }
+  if (opts.MC_WeekGift) {
+    try {
+      var j4 = await get("getCheckInMainView", "time=" + Date.now());
+      if (j4 && !j4.err && j4.code === 0 && j4.data) {
+        var cnt = Number(j4.data.checkInCount || 0);
+        var types = String(j4.data.rewardPackageTypes || "");
+        if ((cnt === 3 || cnt === 7) && types.indexOf(String(cnt)) === -1) {
+          var j5 = await postJson("getWeekContinuousRewardNew", { userId: userId, rewardDate: cnt, riskMap: riskMap() });
+          if (j5 && !j5.err && j5.code === 0 && j5.data) {
+            okAny = true;
+            notes.push(cnt + "天礼包+" + (j5.data.rewardValue !== undefined ? j5.data.rewardValue : ""));
+            records.push("买菜币 " + cnt + " 天礼包 +" + (j5.data.rewardValue !== undefined ? j5.data.rewardValue : ""));
+          }
+        }
       }
-    }
-  } catch (e4) {}
+    } catch (e4) {}
+  }
 
   /* 3.6 余额与可兑券（只读） */
   try {
     var j6 = await get("getUserInfo");
     if (j6 && !j6.err && j6.code === 0 && j6.data) notes.unshift("余额 " + (before !== null ? before + "→" : "") + j6.data.balance);
-    var j7 = await get("couponList");
-    if (j7 && !j7.err && j7.code === 0 && Array.isArray(j7.data)) {
-      var affordable = j7.data.filter(function (c) { return Number(j6 && j6.data ? j6.data.balance : 0) * 100 >= Number(c.sellPrice || 0); }).length;
-      if (affordable > 0) notes.push("可兑券 " + affordable + " 种");
+    if (opts.MC_Coupon) {
+      var j7 = await get("couponList");
+      if (j7 && !j7.err && j7.code === 0 && Array.isArray(j7.data)) {
+        var affordable = j7.data.filter(function (c) { return Number(j6 && j6.data ? j6.data.balance : 0) * 100 >= Number(c.sellPrice || 0); }).length;
+        if (affordable > 0) notes.push("可兑券 " + affordable + " 种");
+      }
     }
   } catch (e6) {}
+
+  if (records.length) addRecords(records);
 
   return { name: "买菜币", ok: okAny, text: notes.join("，") || "无结果" };
 }
 
 /* ---------------- 4. 福利社 / 惠省领券 ---------------- */
 
-async function taskFulishe() {
+async function taskFulishe(opts) {
+  if (!opts.FS_SendCoupon) return { name: "福利社领券", ok: false, text: "已关闭（FS_SendCoupon）" };
   var f = readJSON(MT_KEY.FULISHE) || {};
   var jar = readJSON(MT_KEY.COOKIE) || {};
   var token = f.wm_logintoken || f.token || jar.wm_logintoken || "";
@@ -504,6 +601,7 @@ async function taskFulishe() {
         var val = c.couponValue !== undefined ? Number(c.couponValue) / 100 : null;
         names.push((c.couponName || "券") + (val !== null ? " 减" + val + "元" : ""));
       }
+      addRecords(["福利社领券：" + names.join("、")]);
       return { name: "福利社领券", ok: true, text: "领取 " + list.length + " 张：" + names.join("，") };
     }
     return { name: "福利社领券", ok: true, text: "接口成功，本次无可领券" };
@@ -515,7 +613,8 @@ async function taskFulishe() {
 
 /* ---------------- 5. 学习到的其它活动请求（MT_LEARNED 重放） ---------------- */
 
-async function taskLearned() {
+async function taskLearned(opts) {
+  if (!opts.LEARN_Replay) return { name: "学习请求", ok: false, text: "已关闭（LEARN_Replay）" };
   var list = readJSON(MT_KEY.LEARNED);
   if (!Array.isArray(list) || list.length === 0) {
     return { name: "学习请求", ok: true, text: "暂无学习到的活动请求（在 App 里手动点一次领取即可被抓取）" };
@@ -550,6 +649,7 @@ function buildStatusLines() {
   var f = readJSON(MT_KEY.FULISHE);
   var learned = readJSON(MT_KEY.LEARNED);
   var state = readJSON(MT_KEY.STATE);
+  var records = loadRecords();
 
   lines.push("登录 token：" + maskToken(jar.token || jar.wm_logintoken || ""));
   lines.push("Cookie：" + (jar.i ? "i.meituan.com ✓" : "i.meituan.com ✗") + " / " + (jar.waimai ? "waimai ✓" : "waimai ✗") + " / " + (jar.mall ? "mall ✓" : "mall ✗") + " / " + (jar.media ? "media ✓" : "media ✗"));
@@ -558,6 +658,7 @@ function buildStatusLines() {
   lines.push("买菜币：" + (m && m.query ? "已抓取 · " + bjTimeText(m.ts) : "未抓取"));
   lines.push("福利社：" + (f && (f.wm_logintoken || f.token) ? "已抓取 · " + bjTimeText(f.ts) : "未抓取"));
   lines.push("学习活动请求：" + (Array.isArray(learned) ? learned.length : 0) + " 条");
+  lines.push("领取记录：" + records.length + " 条");
   if (state && state.time) {
     lines.push("上次运行：" + state.time);
     var rs = Array.isArray(state.results) ? state.results : [];
@@ -571,11 +672,14 @@ function buildStatusLines() {
 }
 
 function clearAll() {
-  var keys = [MT_KEY.COOKIE, MT_KEY.SIGN, MT_KEY.WAIMAI, MT_KEY.MALL, MT_KEY.FULISHE, MT_KEY.LEARNED, MT_KEY.STATE];
+  var keys = [MT_KEY.COOKIE, MT_KEY.SIGN, MT_KEY.WAIMAI, MT_KEY.MALL, MT_KEY.FULISHE, MT_KEY.LEARNED, MT_KEY.STATE, MT_KEY.RECORDS];
   for (var i = 0; i < keys.length; i++) {
     try { $persistentStore.write("", keys[i]); } catch (e) {}
   }
 }
+
+var GROUP_KEYS = { sign: "EnableSign", shenquan: "EnableShenquan", mall: "EnableMall", fulishe: "EnableFulishe", learn: "EnableLearn" };
+var GROUP_NAMES = { sign: "红包签到", shenquan: "天天神券", mall: "买菜币", fulishe: "福利社领券", learn: "学习请求" };
 
 (async function main() {
   var args = parseArgs(typeof $argument !== "undefined" ? $argument : "");
@@ -593,6 +697,7 @@ function clearAll() {
     return $done();
   }
 
+  var opts = loadOpts();
   var taskArg = String(args.tasks || "all").toLowerCase();
   var all = taskArg === "all" || taskArg === "" || taskArg === "true";
   function want(name) {
@@ -605,16 +710,20 @@ function clearAll() {
   for (var i = 0; i < order.length; i++) {
     var name = order[i];
     if (!want(name)) continue;
+    if (!opts[GROUP_KEYS[name]]) {
+      results.push({ name: GROUP_NAMES[name], ok: false, text: "已关闭（面板开关）" });
+      continue;
+    }
     try {
       var r;
-      if (name === "sign") r = await taskSign();
-      else if (name === "shenquan") r = await taskShenquan();
-      else if (name === "mall") r = await taskMall();
-      else if (name === "fulishe") r = await taskFulishe();
-      else r = await taskLearned();
+      if (name === "sign") r = await taskSign(opts);
+      else if (name === "shenquan") r = await taskShenquan(opts);
+      else if (name === "mall") r = await taskMall(opts);
+      else if (name === "fulishe") r = await taskFulishe(opts);
+      else r = await taskLearned(opts);
       results.push(r);
     } catch (err) {
-      results.push({ name: name, ok: false, text: "异常：" + (err && err.message ? err.message : String(err)) });
+      results.push({ name: GROUP_NAMES[name], ok: false, text: "异常：" + (err && err.message ? err.message : String(err)) });
     }
   }
 
